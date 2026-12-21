@@ -18,7 +18,11 @@ looks*. Audience: UK GCSE students, 14–16. Android first, open source (GPLv3).
   (`render.js` + CSS in `head.html`) and the whole app journey (`app.js`). It's built into one file,
   `web-demo/index.html`, which is generated, so never edit it by hand. `manifest.webmanifest`, `sw.js`
   and `icons/` sit beside it so it can be added to a phone's home screen; opened from there (or with
-  `?app=1`) it shows only the phone (`html.appmode`) and skips the accessibility step. Bump `CACHE` in
+  `?app=1`) it shows only the phone (`html.appmode`, set by a small script in `<head>` so the website never
+  flashes up) and skips the accessibility step. It draws under the status bar and home indicator
+  (black-translucent, `viewport-fit=cover`): inside `.phone`, `--sat`/`--sab` are those insets (0 on the
+  website), so new things placed at the top or bottom of a phone screen need them added. It opens on a card
+  (`cardOnOpen`). On an iPhone it has its own storage and service worker, apart from Safari's. Bump `CACHE` in
   `sw.js` if you add files it should keep offline.
 - The website (GitHub Pages) is the same file: a deep-sea landing page (`.sitenav`, `.landing` with the sea from
   `sea.js` and the orcas from `orca.js`, "How it works", "Get Reelcards", then the phone demo and its panels, "More

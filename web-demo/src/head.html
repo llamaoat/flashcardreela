@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* The home-screen app (opened from the Home Screen, or with ?app=1) is marked before anything is drawn, so the
+   website never flashes up first, and it fills the whole screen, under the status bar and the home indicator
+   (viewport-fit=cover; the CSS keeps everything clear of them with the safe-area insets). app.js reads the same test. */
+(function(){ var d = document.documentElement;
+  if (/[?&]app=1\b/.test(location.search) || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) {
+    d.classList.add("appmode"); var v = document.querySelector('meta[name="viewport"]'); if (v) v.content += ", viewport-fit=cover"; }
+})();
+</script>
 <title>Reelcards: revise between your reels</title>
 <meta name="description" content="Your flashcards slip in between TikTok, Instagram and YouTube Shorts, looking just like another reel. Free, no account, no ads, open source.">
 <meta property="og:title" content="Reelcards: revise between your reels">
@@ -21,7 +30,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Reelcards">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=JetBrains+Mono:wght@400;600&family=Roboto:wght@400;500;700;900&family=TikTok+Sans:wght@400;600;800;900&display=swap">
 <style>
@@ -205,6 +214,7 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
 .tabs button{pointer-events:auto;background:none;border:none;color:#ffffffa0;font-weight:800;font-size:14px;padding:6px 2px;min-height:34px;text-shadow:0 1px 3px #000}
 .tabs button.on{color:#fff;border-bottom:2px solid #fff}
 .tabs.ondash button{color:rgba(255,255,255,.7);text-shadow:none;font-weight:500}.tabs.ondash button.on{color:#fff;border-bottom-color:#fff}
+.tabs.ondash.plain button{color:var(--muted)}.tabs.ondash.plain button.on{color:var(--text);border-bottom-color:var(--text)} /* no decks: no sea behind them */
 /* the app's own top bar: TikTok has centred tabs and a search; Instagram a big "Reels" and a camera; YouTube "Shorts", a search and a menu */
 .tabs .tic{position:absolute;top:12px;right:14px;width:22px;height:22px;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
 .tabs .tic svg{display:block;width:100%;height:100%}
@@ -584,6 +594,7 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
 .install b{color:var(--accent)}
 .install .btn{min-height:40px;padding:8px 14px}
 .install ol{margin:0;padding-left:20px;font-size:13px;flex:1 1 100%;display:flex;flex-direction:column;gap:6px}
+.shareic{width:1.15em;height:1.15em;vertical-align:-.2em}
 .install input[type=text]{width:100%;margin:6px 0;font-size:12px}
 /* ---------- the website: a deep-sea page around the demo. The home-screen app (html.appmode) shows only the phone, so
    none of this applies there. The colours are the app's own navy; the sea behind comes from sea.js, the orcas from orca.js. ---------- */
@@ -641,6 +652,7 @@ html:not(.appmode) .get{background:none;border:0;border-radius:0;padding:0;gap:1
 .gcard input[type=text]{background:rgba(255,255,255,.06)}
 details.fold{border-top:1px solid var(--line);padding-top:8px}
 details.fold>.small{margin-top:10px}
+.linkrow{display:flex;gap:8px;align-items:center;margin-top:6px}.gcard .linkrow input[type=text]{flex:1;min-width:0;margin:0}.linkrow .btn{flex-shrink:0}
 html:not(.appmode) .gets{align-items:start}
 details.fold>summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:8px;color:#fff;padding:6px 0}
 details.fold>summary::-webkit-details-marker{display:none}
@@ -670,14 +682,37 @@ html:not(.appmode) .phonecol{top:76px}
 .sitefoot p{margin:0;max-width:44ch}
 .sitefoot nav{display:flex;flex-wrap:wrap;gap:6px 18px}
 .sitefoot a{color:rgba(255,255,255,.85)}
-html.appmode,html.appmode body{height:100%;overflow:hidden;overscroll-behavior:none}
-html.appmode body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* The home-screen app: just the phone, edge to edge like a native app. It runs under the status bar and the home
+   indicator (black-translucent status bar and viewport-fit=cover, set in <head>), and --sat/--sab are how tall those
+   are (0 on the website): the feed sits between them on black, as TikTok's does, and the other screens run under
+   them with their content padded clear. Wider than a phone (an iPad), it's a phone-shaped column in the middle. */
+.phone{--sat:0px;--sab:0px}
+html.appmode,html.appmode body{height:100%;overflow:hidden;overscroll-behavior:none;background:#000}
+html.appmode{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.appmode body{margin:0;padding:0}
 html.appmode .wrap{max-width:none;height:100%;gap:0}
 html.appmode header,html.appmode .sitenav,html.appmode .landing,html.appmode .sitefoot,html.appmode .panels,html.appmode #h-lab,html.appmode .wrap>section,html.appmode .demo>:not(.main),html.appmode .phonecol>:not(.phone):not(input){display:none}
 html.appmode .demo{height:100%;gap:0}
 html.appmode .main{display:block;height:100%}
 html.appmode .phonecol{position:static;height:100%;gap:0}
-html.appmode .phone{width:100%;max-width:none;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+html.appmode .phone{width:100%;max-width:calc(100vh * 9 / 16);max-width:calc(100dvh * 9 / 16);margin:0 auto;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;
+  -webkit-touch-callout:none;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html.appmode .phone.feedmode .screen{top:var(--sat);bottom:var(--sab)}
+html.appmode .app{padding-top:calc(30px + var(--sat));padding-bottom:calc(26px + var(--sab))}
+html.appmode .phone:not(.feedmode) .tabs{top:calc(10px + var(--sat))}
+html.appmode .app > .hero.top{height:calc(300px + var(--sat));padding-top:var(--sat);box-sizing:border-box}
+html.appmode .app.sea > .hero{padding-top:var(--sat)} /* the sea runs under the status bar; its words stay below it (motion() in app.js) */
+/* the status bar's text is white, so the light screens (setup, in light mode) get a dark band behind it */
+@media (prefers-color-scheme:light){html.appmode .phone.plain::before{content:"";position:absolute;z-index:30;top:0;left:0;right:0;height:var(--sat);background:#0B2140;pointer-events:none}}
+/* text fields at 16px or more on touch screens, or the iPhone zooms the page in when you type and leaves it there;
+   and they stay selectable inside the phone (which isn't), so you can paste your notes */
+@media (pointer:coarse){input[type=text],input:not([type]),textarea,select{font-size:max(16px,1em)!important}}
+.phone input,.phone textarea{-webkit-user-select:text;user-select:text}
+/* a phone on its side: cards are drawn for an upright screen, and an iPhone doesn't let a web app lock it */
+.turnup{display:none}
+@media (orientation:landscape) and (max-height:500px){html.appmode .turnup{display:flex;position:fixed;inset:0;z-index:100;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;
+  background:#0B2140;color:#fff;font:600 17px/1.35 system-ui,-apple-system,sans-serif;text-align:center}}
+.turnup svg{width:48px;height:48px}
 </style>
 </head>
 <body>
