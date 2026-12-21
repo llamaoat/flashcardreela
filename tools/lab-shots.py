@@ -49,7 +49,7 @@ async def main(a):
     fonts = local_fonts(os.environ["FONTS_DIR"]) if os.environ.get("FONTS_DIR") else {}
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
-        ctx = await browser.new_context(viewport={"width": 1100, "height": 1000}, device_scale_factor=a.scale)
+        ctx = await browser.new_context(viewport={"width": 1100, "height": 1000}, device_scale_factor=a.scale, bypass_csp=True)  # FONTS_DIR fonts come from a stand-in address the page's policy would refuse
         if fonts:
             css = "".join("@font-face{font-family:'%s';src:url('https://fonts.local/%d.ttf');font-weight:100 900;}\n" % (f, i)
                           for i, f in enumerate(fonts))

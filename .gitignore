@@ -10,3 +10,5 @@ _site/
 __pycache__/
 *.pyc
 javac.*.args
+# made every day by the Pages workflow (tools/fetch-videos.py); YouTube's rules don't let it be kept, so not in git
+web-demo/videos.json

@@ -1,13 +1,14 @@
 # Privacy
 
-*Last updated: 23 October 2026. Applies to the Reelcards Android app, the web demo, the Reelcards Feed page and the browser extension.*
+*Last updated: 21 December 2026. Applies to the Reelcards Android app, the web demo (and the home-screen app made from it), the Reelcards Feed page and the browser extension.*
 
 Reelcards is built for school students, so it's built to know as little as possible.
 
 **In short:** no account, no ads, no analytics, no tracking. The app doesn't even request Android's
 Internet permission, so it can't send anything anywhere. Everything stays in one file on your phone.
-The one exception is the separate [Reelcards Feed](#the-reelcards-feed) web page, which loads videos from
-YouTube or TikTok, asks you first, and says exactly what that means.
+The exceptions are videos: the separate [Reelcards Feed](#the-reelcards-feed) web page, and the
+[real videos in the home-screen app](#real-videos-in-the-home-screen-app), load videos from YouTube (the
+Feed also from TikTok). Both ask you first, and say exactly what that means.
 
 ## What the accessibility permission is used for
 
@@ -51,7 +52,7 @@ or uninstalling deletes them. The Anki file itself is read from the copy you pic
 
 ## The web demo
 
-The web demo runs in your browser, with the same rules (the [Reelcards Feed](#the-reelcards-feed) page is the exception): no account, no analytics, and your cards and
+The web demo runs in your browser, with the same rules (the [Reelcards Feed](#the-reelcards-feed) page and the home-screen app's [real videos](#real-videos-in-the-home-screen-app) are the exceptions): no account, no analytics, and your cards and
 answers aren't sent anywhere. Once you finish setup, it keeps your cards, their schedule, your settings
 and the same daily counts in your browser's own storage on that device, so it carries on where you left
 off (including when it's added to your home screen). If you open an Anki file with pictures or sounds,
@@ -63,12 +64,40 @@ Google Fonts for its fonts, so like any website, they see your device's IP addre
 sees your cards. After the first visit, the page can also open from a copy kept on your device, with no
 signal.
 
+## Real videos in the home-screen app
+
+When the web demo is added to a phone's home screen, its For You tab can play short videos from YouTube
+between your cards, in place of the pretend reels. Nobody has to find or paste anything: the list of videos
+is made once a day, on GitHub's servers, using YouTube API Services (with YouTube's SafeSearch on strict,
+and each video checked: public, not age-restricted, not made for young children, 3 minutes or less). Your
+phone downloads that list from Reelcards' own site, like the page itself. The list is only video ids, and
+it's remade every day.
+
+- **Off until you turn it on:** the first time a video would play, the app explains what's below and asks
+  you to confirm you're 13 or over. Nothing is loaded from YouTube until you tap *Turn videos on*. *Not now*,
+  or turning them off later on the dashboard, keeps the pretend reels, and the app doesn't contact YouTube.
+- **What it contacts:** to play a video, your phone loads it from YouTube's privacy-enhanced domain
+  (`youtube-nocookie.com`), inside a sandboxed frame. YouTube can see your device's internet address, your
+  browser's details and which video was asked for, and may set or read its own cookies, under its own
+  privacy policy. We don't control that and never receive any of it. YouTube acts as its own data
+  controller. The videos are played by YouTube's own player, so the
+  [YouTube Terms of Service](https://www.youtube.com/t/terms) and the
+  [Google Privacy Policy](https://policies.google.com/privacy) apply to them.
+- **What it doesn't do:** it doesn't send YouTube (or us) your cards, answers or settings. Only the video on
+  screen is loaded, and it's removed when you swipe on. With no signal, it's the pretend reels.
+- **What it keeps on your device:** that you turned videos on (with the date), and which videos you've seen
+  lately, so they don't repeat. *Reset everything* removes it.
+- **Safety:** the page's Content Security Policy lets it run only its own two scripts and load frames only
+  from YouTube's privacy-enhanced domain. Video ids from the list must match a strict pattern before they're
+  used. SafeSearch and the checks above filter what YouTube offers, but no filter is perfect.
+- **Age:** this is for people aged 13 or over.
+
 ## The Reelcards Feed
 
 The Reelcards Feed is a separate web page (`feed.html`, next to the web demo). You paste links to YouTube
 Shorts or TikTok videos, and it plays them one after another with your flashcards slipped in between. It
-exists for browsers where extensions can't run, such as Chrome on an iPhone. **It is the one part of
-Reelcards that connects to other companies**, so it's kept apart from the rest and it asks before it does.
+exists for browsers where extensions can't run, such as Chrome on an iPhone. **It connects to other companies**
+(as the home-screen app's [real videos](#real-videos-in-the-home-screen-app) do), so it's kept apart from the rest and it asks before it does.
 
 - **What it contacts:** to play a video, your browser loads it from YouTube's privacy-enhanced domain
   (`youtube-nocookie.com`) or from TikTok's embedded player, inside a frame on the page. Those companies
@@ -131,7 +160,8 @@ Reelcards app that holds it), deletes it all.
 ## Children
 
 Reelcards is made for students aged 13 and over, and collects no personal data from anyone, of any
-age: there's no account, and nothing leaves the phone.
+age: there's no account, and nothing leaves the phone. The video parts (the Feed page and the home-screen
+app's real videos) are off until someone confirms they're 13 or over.
 
 
 ## Security

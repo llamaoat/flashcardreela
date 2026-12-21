@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- What this page may load (tools/build-web-demo.py fills in the hashes of its two scripts): its own files, Google's
+     fonts, and frames only from YouTube's privacy-enhanced player, for the home-screen app's real videos. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fp9QvIYiEyT2Wymq3XK8uzeGMtdrXjhVliVZ84eX/lE=' 'sha256-PKWIp4g5jiyOre1VnsDlTWJRCxoBFUHXO3kF5x3mrhM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* The home-screen app (opened from the Home Screen, or with ?app=1) is marked before anything is drawn, so the
@@ -78,6 +81,25 @@ h1 span{color:var(--muted);font-weight:500}
 .deckrow{display:flex;align-items:center;gap:10px}.deckrow>div{flex:1;min-width:0}
 .deckrow .rm{background:none;border:0;color:var(--muted);font:500 13px var(--body);padding:12px 0 12px 10px;cursor:pointer}.deckrow .rm.armed{color:var(--bad)}
 .backnote{position:absolute;top:46px;left:50%;transform:translateX(-50%);z-index:13;max-width:88%;text-align:center;font:600 13px/1.3 system-ui,sans-serif;color:#111;background:rgba(255,255,255,.96);padding:8px 14px;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
+/* real videos (the home-screen app): a real scroller, so a swipe works on top of YouTube's own player, with our own bars
+   above and below it so the player's buttons stay YouTube's and ours stay ours */
+.phone.feedmode.vidmode{touch-action:pan-y}
+.vscroll{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;background:#000}
+.vscroll::-webkit-scrollbar{display:none}
+.vslide{height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#000}
+.vcur{display:flex;flex-direction:column}
+.vframe{flex:1;position:relative;margin-top:52px;background:#0b0b0d}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vbar{height:58px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;color:rgba(255,255,255,.7);font:500 12.5px/1.2 system-ui,-apple-system,sans-serif}
+.vnext{min-height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:600 14px system-ui,-apple-system,sans-serif;padding:0 20px;cursor:pointer}
+.vprev{display:flex;align-items:flex-end;justify-content:center;padding-bottom:30px;color:rgba(255,255,255,.55);font:500 13px system-ui,-apple-system,sans-serif}
+.vask{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:70px 26px 40px;background:radial-gradient(120% 80% at 50% 0%,#1A3560,#0B2140 60%);color:#fff;font-family:var(--body);overflow-y:auto}
+.vask b{font-size:24px;font-weight:600;letter-spacing:-.6px;line-height:1.2}
+.vask p{margin:0;font-size:15px;line-height:1.45;color:rgba(255,255,255,.88)}
+.vask p.small{font-size:12.5px;color:rgba(255,255,255,.65)}
+.vask a{color:#fff}
+.vask .abtn{background:#fff;color:#0B2140;border-color:#fff}
+.vask .alink{color:#fff;align-self:center;text-align:center}
 @keyframes up{from{transform:translateY(38%);opacity:.4}to{transform:none;opacity:1}}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 button{font-family:var(--body);cursor:pointer}
@@ -2949,7 +2971,7 @@ let E, UI, offset = 0;
 const now = () => Date.now() + offset;
 function freshUI(){ return {screen:"welcome", onboarded:false, addMode:false, decks:new Set(), notes:[], notesDeck:"My notes", notesText:"", notesResult:null,
   exam:14, intensity:"normal", vibes:new Set(), permission:APP, settingsOpen:false, err:"", current:null, reelN:0, why:null, toast:"", confirmReset:false,
-  host:"tiktok", lastHue:null, firstDay:null, coachLeft:2, apkg:null, apkgCards:[]}; }
+  host:"tiktok", lastHue:null, firstDay:null, coachLeft:2, apkg:null, apkgCards:[], vidOk:null, vidAsked:false, vidSeen:[]}; }
 function resetAll(){ fresh(); forget(); }
 function fresh(){ offset = 0; E = new RC.Engine(); E.settings.minutesPerDay = +$("mins").value; const h = UI ? UI.host : "tiktok"; UI = freshUI(); UI.host = h; }
 
@@ -2981,7 +3003,7 @@ function save(){
   const st = {v:1, offset,
     controls:{mins:$("mins").value, night:$("night").value, tint:$("tint").checked, voice:$("voice").checked, persona:$("persona").value},
     ui:{screen:UI.screen==="dash"?"dash":"feed", exam:UI.exam, intensity:UI.intensity, vibes:[...UI.vibes], host:UI.host, firstDay:UI.firstDay,
-      coachLeft:UI.coachLeft, reelN:UI.reelN, lastHue:UI.lastHue},
+      coachLeft:UI.coachLeft, reelN:UI.reelN, lastHue:UI.lastHue, vidOk:UI.vidOk, vidAsked:UI.vidAsked, vidSeen:UI.vidSeen},
     engine:{cards:E.cards.map(c => { const o = Object.assign({}, c); MEDIA.forEach(k => { if (o[k] && !String(o[k]).startsWith("tts:")) o[k] = true; }); return o; }), // blob: links die with the page (spoken tts: sounds are kept as they are)
       settings:E.settings, stats:E.stats, bandit:E.bandit, calibration:E.calibration, rhythm:E.rhythm, personalScale:E.fsrs.personalScale, newShown:[...E.newShown]}};
   ENGINE_FIELDS.forEach(k => { st.engine[k] = E[k]; });
@@ -3135,23 +3157,100 @@ function renderPhone(anim){
     case "feed": h = feedHTML(); break;
     case "dash": h = dashHTML(); break;
   }
-  scr.innerHTML = h;
-  scr.querySelectorAll("[data-motion]").forEach(el => motion(el, el.dataset.motion));
-  fitCards(scr);
+  const it = UI.current, keep = scr.querySelector(".vscroll");
+  if (UI.screen === "feed" && keep && it && it.video && keep.dataset.key === vidKey(it)) {
+    const t = scr.querySelector(".tabs"); if (t) t.outerHTML = tabs(); // the same video: its player stays (a new one would start it again)
+    anim = false;
+  } else {
+    scr.innerHTML = h;
+    scr.querySelectorAll("[data-motion]").forEach(el => motion(el, el.dataset.motion));
+    fitCards(scr);
+    const vs = scr.querySelector(".vscroll"); if (vs) watchVideo(vs);
+  }
   $("phone").classList.toggle("feedmode", UI.screen==="feed");
+  $("phone").classList.toggle("vidmode", !!(UI.screen==="feed" && it && it.video));
   const plain = !!scr.querySelector(".app:not(.sea):not(.hastop)"); // a light screen in light mode: see .plain in head.html
   $("phone").classList.toggle("plain", plain);
   if (APP) themeColour(UI.screen==="feed" ? "#000000" : plain && !matchMedia("(prefers-color-scheme: dark)").matches ? "#FAFAF8" : "#0B2140");
-  if (anim) { scr.classList.remove("enter"); scr.classList.toggle("fromtop", !!UI.fromTop); void scr.offsetWidth; scr.classList.add("enter"); }
+  if (anim && !UI.noAnim) { scr.classList.remove("enter"); scr.classList.toggle("fromtop", !!UI.fromTop); void scr.offsetWidth; scr.classList.add("enter"); }
+  else if (UI.noAnim) scr.classList.remove("enter"); // a video's own scroller has already slid it in
   UI.fromTop = false;
   if (UI.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = UI.toast; scr.appendChild(t); timers.push(setTimeout(()=>t.style.opacity="0", 2200)); UI.toast = ""; }
   startCardTimers();
 }
 
+/* ---------------- real videos (the home-screen app) ----------------
+   YouTube Shorts play in For You in place of the pretend reels, with cards slipping in between as usual. Nobody has
+   to find or paste anything: tools/fetch-videos.py makes a list every day (SafeSearch on, checked one by one; see
+   docs/VIDEOS.md) and the app reads it from Reelcards' own site. The phone only contacts YouTube once the student
+   has turned videos on, after a notice saying YouTube sees its internet address (asked once, in the feed). With no
+   signal, no list or videos off, it's the pretend reels. */
+const VID_V = 1, YT_ID = /^[A-Za-z0-9_-]{11}$/; // VID_V: the notice's version (a new notice asks again)
+let shorts = []; // the day's video ids
+function loadShorts(){
+  if (!APP || !/^https?:$/.test(location.protocol)) return;
+  fetch("videos.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !Array.isArray(j.videos)) return;
+    const age = Date.now() - Date.parse(j.updated);
+    if (!(age > -DAY && age < 30*DAY)) return; // YouTube's rules: a list over 30 days old isn't used
+    shorts = j.videos.filter(id => typeof id === "string" && YT_ID.test(id)).slice(0, 1000);
+    if (UI.screen === "dash") renderPhone(false); // its Real videos box
+  }).catch(() => {});
+}
+const videosOn = () => !!(UI.vidOk && UI.vidOk.v === VID_V);
+// the next reel: one of the day's videos not seen lately, the videos question (once), or a pretend reel
+function nextReel(){
+  const r = {kind:"reel", n:UI.reelN, hue:(UI.reelN*47)%360};
+  if (!APP || !shorts.length || navigator.onLine === false) return r;
+  if (!videosOn()) { if (!UI.vidAsked) r.ask = true; return r; }
+  const seen = new Set(UI.vidSeen || []); let pool = shorts.filter(id => !seen.has(id));
+  if (!pool.length) { pool = shorts; UI.vidSeen = []; } // seen them all: round again
+  const id = pool[Math.floor(Math.random() * pool.length)];
+  UI.vidSeen = (UI.vidSeen || []).concat(id).slice(-600);
+  r.video = {id}; UI.host = "youtube"; // the cards after it are drawn like YouTube Shorts
+  return r;
+}
+// YouTube's privacy-enhanced player, muted autoplay inline and looping, as the Reelcards Feed uses
+const ytEmbed = id => "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&mute=1&playsinline=1&loop=1&playlist=" + id + "&rel=0&modestbranding=1";
+const vidKey = it => it.video.id + ":" + it.n;
+function videoReelHTML(it){
+  return '<div class="vscroll" data-key="'+esc(vidKey(it))+'">'+(UI.back ? '<div class="vslide vprev">Back to the card</div>' : '')+
+    '<div class="vslide vcur"><div class="vframe"><iframe src="'+esc(ytEmbed(it.video.id))+'" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" '+
+    'referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"></iframe></div>'+
+    '<div class="vbar"><span class="vsrc">YouTube · starts muted</span><button class="vnext" data-act="nextReel">Next</button></div></div>'+
+    '<div class="vslide vnext" aria-hidden="true"></div></div>';
+}
+const VID_NOTICE = 'To play them, your phone loads them from YouTube, which sees its internet address and may set its own cookies, as on its own site. '+
+  'Nothing else leaves your phone: your cards and answers stay here. YouTube\'s <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Terms</a> and '+
+  'Google\'s <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> apply to the videos. For ages 13 and over. '+
+  '<a href="privacy.html#real-videos-in-the-home-screen-app" target="_blank" rel="noopener">More</a>';
+function askVideosHTML(){
+  return '<div class="vask"><b>Real videos between your cards?</b><p>Short videos from YouTube play here, one after another, and your cards slip in between, like in TikTok. They\'re picked for you every day, with YouTube\'s SafeSearch on.</p>'+
+    '<p class="small">'+VID_NOTICE+'</p><button class="abtn" data-act="videosOn">Turn videos on · I\'m 13 or over</button><button class="alink" data-act="videosNot">Not now</button></div>';
+}
+/* The video's player is YouTube's page, so our own swipe can't see a finger on it: the video sits in a real
+   scroller instead, and landing on the slide below (or above, back to the card) counts as the swipe. */
+function watchVideo(vs){
+  const slides = [...vs.children], base = vs.querySelector(".vprev") ? 1 : 0;
+  vs.scrollTop = slides[base].offsetTop;
+  let t = null, done = false;
+  const settle = () => {
+    if (done || !vs.isConnected) return;
+    let i = base, off = Infinity; // the slide the scroller has come to rest on
+    slides.forEach((s, k) => { const d = Math.abs(s.offsetTop - vs.scrollTop); if (d < off) { off = d; i = k; } });
+    if (i === base || off > 3) return; // still on the video, or between two slides
+    done = true; UI.noAnim = true;
+    if (i > base) swipe(); else goBack();
+    UI.noAnim = false;
+  };
+  vs.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(settle, 120); }, {passive:true});
+  vs.addEventListener("scrollend", settle);
+}
+
 function feedHTML(){
   const it = UI.current;
   if (!it) return tabs()+Render.plainReel(0, 215, UI.host);
-  if (it.kind === "reel") return tabs()+Render.plainReel(it.n, it.hue, UI.host);
+  if (it.kind === "reel") return tabs()+(it.video ? videoReelHTML(it) : it.ask ? askVideosHTML() : Render.plainReel(it.n, it.hue, UI.host));
   return tabs()+Render.card(it, Object.assign(cardOpts(), {coach: it.coach && !it.revealed && !it.liked && it.pick<0}))+(it.revisit?'<div class="backnote">'+esc(it.revisit.note)+'</div>':'');
 }
 
@@ -3258,6 +3357,9 @@ function dashHTML(){
     '<div class="box"><span class="steplbl">Last 14 days · dark = reviewed, light = skipped</span><div class="bars">'+bars+'</div></div>'+
     (saved.length?'<div class="box"><span class="steplbl">Saved ('+saved.length+')</span>'+saved.slice(0,5).map(c=>'<div class="mini2">'+esc(c.f)+'</div>').join("")+'</div>':'')+
     '<div class="box"><span class="steplbl">Your cards</span>'+(decks||'<span class="muted">No cards yet.</span>')+'<button class="abtn ghost" data-act="addCards">Add cards</button></div>'+
+    (APP && shorts.length ? '<div class="box"><span class="steplbl">Real videos · '+(videosOn() ? "on" : "off")+'</span>'+(videosOn()
+      ? '<span style="font-size:13px">Short videos from YouTube play in For You, with your cards in between'+(navigator.onLine === false ? ". No signal right now, so it's pretend reels." : ".")+'</span><button class="abtn ghost" data-act="videosOff">Turn videos off</button>'
+      : '<span style="font-size:13px">Short videos from YouTube can play in For You, with your cards in between. They\'re picked every day with SafeSearch on.</span><span class="muted" style="font-size:12.5px">'+VID_NOTICE+'</span><button class="abtn ghost" data-act="videosOn">Turn videos on · I\'m 13 or over</button>')+'</div>' : '')+
     '<div class="box"><span class="steplbl">How often</span><div class="seg">'+["chill","normal","cram","demo"].map(m=>'<button data-act="setIntensity" data-v="'+m+'" class="'+(E.settings.intensity===m?"on":"")+'">'+m[0].toUpperCase()+m.slice(1)+'</button>').join("")+'</div>'+
     '<span class="steplbl" style="margin-top:6px">Your exam · '+(E.settings.examDate?"in "+E.examDaysLeft(t)+(E.examDaysLeft(t)===1?" day":" days"):"no date set")+'</span><div class="seg">'+[[7,"1 wk"],[14,"2 wks"],[30,"1 mth"],[90,"3 mths"],[0,"None"]].map(x=>'<button data-act="setExam" data-v="'+x[0]+'" class="'+(examPick(t)===x[0]?"on":"")+'">'+x[1]+'</button>').join("")+'</div>'+
     '<span class="muted" style="font-size:12.5px">Themes: '+(E.settings.vibes.length?E.settings.vibes.map(v=>LABEL[v]).join(", "):"none")+'</span></div>'+
@@ -3364,10 +3466,11 @@ function swipe(dwell){
   const prev = finishCurrent(dwell);
   if (rv) { UI.current = rv.under; UI.why = {prev}; render(true); return; } // back on the reel it was shown over: not a new reel
   if (UI.current && UI.current.kind==="reel") { UI.lastHue = UI.current.hue; UI.back = null; } // only the reel straight after a card leads back to it
+  if (UI.current && UI.current.ask) UI.vidAsked = true; // swiped past the videos question: that's a "not now"
   UI.reelN++;
   const sh = E.onReelSwipe(now(), UI.host);
   if (sh) showItem(sh, prev);
-  else { UI.current = {kind:"reel", n:UI.reelN, hue:(UI.reelN*47)%360}; const d = E.lastDecision; UI.why = {prev, noCard:"Reel "+UI.reelN+": no card. "+(d.blocked||d.reasons.join(" · "))}; }
+  else { UI.current = nextReel(); const d = E.lastDecision; UI.why = {prev, noCard:"Reel "+UI.reelN+": no card. "+(d.blocked||d.reasons.join(" · "))}; }
   render(true);
 }
 function testCard(){
@@ -3445,6 +3548,11 @@ $("screen").addEventListener("click", e => {
       case "backFromSettings": UI.settingsOpen = false; if (UI.quick) testCard(); else go("try"); return; // Get started: a test card shows by itself
       case "quick": quickStart(); return;
       case "testCard": testCard(); return;
+      case "nextReel": swipe(); return;
+      case "videosOn": UI.vidOk = {v:VID_V, at:new Date().toISOString()}; UI.vidAsked = true;
+        if (UI.screen === "feed" && it && it.ask) { UI.current = nextReel(); render(true); } else render(false); return; // from the question: straight to a video
+      case "videosNot": UI.vidAsked = true; if (it && it.ask) UI.current = Object.assign({}, it, {ask:false}); render(false); return;
+      case "videosOff": UI.vidOk = null; UI.vidSeen = []; if (it && it.video) UI.current = {kind:"reel", n:it.n, hue:it.hue}; render(false); return;
       case "finishSetup": finishSetup(); return;
       case "addCards": UI.addMode = true; go("decks"); return;
       case "removeDeck": if (UI.removing !== v) { UI.removing = v; renderPhone(false); return; }
@@ -3494,8 +3602,8 @@ $("hostbar").addEventListener("click", e => {
 });
 
 let busy = false, ty = null;
-$("phone").addEventListener("wheel", e => { if (UI.screen!=="feed") return; e.preventDefault(); if (busy || Math.abs(e.deltaY) < 20) return; busy = true; if (e.deltaY < 0) goBack(); else swipe(); setTimeout(()=>busy=false, 450); }, {passive:false});
-$("phone").addEventListener("touchstart", e => { ty = UI.screen==="feed" ? e.touches[0].clientY : null; }, {passive:true});
+$("phone").addEventListener("wheel", e => { if (UI.screen!=="feed" || e.target.closest(".vscroll")) return; e.preventDefault(); if (busy || Math.abs(e.deltaY) < 20) return; busy = true; if (e.deltaY < 0) goBack(); else swipe(); setTimeout(()=>busy=false, 450); }, {passive:false});
+$("phone").addEventListener("touchstart", e => { ty = UI.screen==="feed" && !e.target.closest(".vscroll") ? e.touches[0].clientY : null; }, {passive:true});
 $("phone").addEventListener("touchend", e => { if (ty==null) return; const dy = e.changedTouches[0].clientY - ty; ty = null; if (dy < -50) swipe(); else if (dy > 50) goBack(); }, {passive:true});
 document.addEventListener("keydown", e => { const tag = document.activeElement.tagName; if (["SELECT","INPUT","TEXTAREA"].includes(tag) || UI.screen!=="feed") return;
   if (e.key==="ArrowDown"||e.key==="j") { e.preventDefault(); swipe(); } else if (e.key==="ArrowUp"||e.key==="k") { e.preventDefault(); goBack(); } });
@@ -3611,7 +3719,7 @@ function siteHero(){
   seaBackdrop({swimmer:false, maxDpr:1.5, veil:() => .26 + .36*Math.min(1, scrollY/Math.max(1, innerHeight*.75)), slow:() => scrollY > innerHeight*.9});
   orcaFamily($("orca"));
 }
-if (!restore()) fresh(); render(true); if (!APP) { renderLab(); getSection(); siteHero(); } installOffer();
+if (!restore()) fresh(); render(true); if (!APP) { renderLab(); getSection(); siteHero(); } installOffer(); loadShorts();
 // ?card=1 (the iPhone Shortcut's link): open straight on a card. Before setup, that's Get started's choices.
 if (/[?&]card=1\b/.test(location.search)) { if (!UI.onboarded) quickStart(); else if (E.cards.length) testCard(); }
 else cardOnOpen();

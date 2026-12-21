@@ -2,6 +2,23 @@
 
 ## Unreleased: the iPhone home-screen app, web demo and extension fixes
 
+- **Real videos in the home-screen app.** Its For You tab can now play YouTube Shorts in place of the pretend
+  reels, with cards slipping in between as usual. Students don't find or paste anything:
+  - `tools/fetch-videos.py` makes the list once a day in the Pages workflow: topic searches with SafeSearch on
+    strict, then each video checked (public, embeddable, not age-restricted, not made for kids, 3 minutes or
+    less, no blocklisted title words, at most 3 a channel);
+  - the app asks once, in the feed, before loading anything from YouTube (13 or over; YouTube sees the phone's
+    internet address), and the dashboard turns videos on or off;
+  - videos play in YouTube's privacy-enhanced player, muted at first and looping; they don't repeat until
+    all have been seen, and a swipe on the video (a real scroller, since the player is YouTube's page) or
+    **Next** moves on; swiping down on the video after a card brings the card back;
+  - with no signal, no list or videos off, it's the pretend reels; a list over 30 days old is ignored.
+
+  It needs a free YouTube Data API key in the repository's `YOUTUBE_API_KEY` secret: see `docs/VIDEOS.md`. It
+  has been tried in Chromium with a stand-in for YouTube's player, not on a real iPhone.
+- **The main web page has a Content Security Policy now**, like the Feed: its two scripts by hash (worked out by
+  `tools/build-web-demo.py`), frames only from YouTube's privacy-enhanced domain, connections only to its own
+  site. The screenshot tools skip it, since they inject local fonts.
 - **The home-screen app (iPhone, iPad and Android) now behaves more like an installed app**:
   - it fills the whole screen, under the status bar and the home indicator: the feed sits between them on
     black, as TikTok's does, the welcome sea and the dashboard run under the clock, and the light setup screens

@@ -1,0 +1,51 @@
+# What the home-screen app's real videos are about: one YouTube search per line (tools/fetch-videos.py adds
+# "#shorts"). Every search runs with YouTube's SafeSearch on strict, for the UK, in English.
+# Each search costs 100 of the 10,000 units the free YouTube key gets a day, so keep it to a few dozen.
+#
+# Lines starting with "-" are words or phrases that keep a video out if its title has them.
+
+football skills
+basketball trick shots
+skateboarding tricks
+parkour
+cute animals
+funny dogs
+nature wildlife
+satisfying videos
+science experiments
+space facts
+amazing facts
+cooking hacks
+street food
+drawing art
+magic tricks
+minecraft builds
+lego builds
+
+-prank
+-scary
+-horror
+-jumpscare
+-creepy
+-fight
+-gun
+-shooting
+-kill
+-blood
+-gore
+-sexy
+-bikini
+-nsfw
+-18+
+-drunk
+-alcohol
+-beer
+-vape
+-weed
+-smoking
+-gambling
+-casino
+-betting
+-crypto
+-onlyfans
+-thirst trap

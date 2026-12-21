@@ -20,6 +20,13 @@ app = (read("app.js").replace("/*__DECKS__*/", read("decks.js")).replace("/*__NO
 scripts = "<script>\n" + read("engine.js") + "\n" + read("apkg.js") + "\n" + read("render.js") + "\n" + read("sea.js") + "\n" + read("orca.js") + "\n" + app + "\n</script>\n"
 head = read("head.html")
 body = read("body.html")
+# the page's Content Security Policy runs exactly its inline scripts (the one in <head> and the big one), by hash
+import hashlib
+def sha256(text):
+    return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode() + "'"
+inline = re.findall(r"<script>(.*?)</script>", head + body, re.S) + [scripts[len("<script>"):-len("</script>\n")]]
+assert "__SCRIPT_HASHES__" in head, "head.html has lost its Content Security Policy"
+head = head.replace("__SCRIPT_HASHES__", " ".join(sha256(s) for s in inline))
 page = head + body + scripts + "</body>\n</html>\n"
 
 # the Reelcards Feed: a separate page (web-demo/feed.html) that loads videos from YouTube or TikTok, so it is

@@ -24,6 +24,17 @@ looks*. Audience: UK GCSE students, 14–16. Android first, open source (GPLv3).
   website), so new things placed at the top or bottom of a phone screen need them added. It opens on a card
   (`cardOnOpen`). On an iPhone it has its own storage and service worker, apart from Safari's. Bump `CACHE` in
   `sw.js` if you add files it should keep offline.
+- Real videos (home-screen app only, `docs/VIDEOS.md`): YouTube Shorts replace the pretend reels once the student
+  taps *Turn videos on* (asked once, in the feed: `askVideosHTML`; 13 or over, YouTube sees the IP). The list is
+  `videos.json`, ids only, made daily by `tools/fetch-videos.py` in the Pages workflow from `tools/video-topics.txt`
+  with the `YOUTUBE_API_KEY` secret. It's never in git, and the app ignores it after 30 days (YouTube's rules).
+  `nextReel()` picks a video or a pretend reel. A video sits in a real scroller (`watchVideo`), because a finger
+  on YouTube's player never reaches our swipe code; landing on the slide below or above is the swipe. Re-renders
+  keep a playing video's iframe (`vidKey`). Keep PRIVACY.md in step if what's loaded changes.
+- `index.html` has a Content Security Policy (top of `head.html`). `build-web-demo.py` fills in the hashes of its
+  inline scripts, so any new inline script is covered, but nothing else may load from a new host without adding
+  it there: frames only from youtube-nocookie.com, connections only to its own site. Screenshot tools pass
+  `bypass_csp=True`.
 - The website (GitHub Pages) is the same file: a deep-sea landing page (`.sitenav`, `.landing` with the sea from
   `sea.js` and the orcas from `orca.js`, "How it works", "Get Reelcards", then the phone demo and its panels, "More
   under the hood", the design lab and a footer). Its CSS is one block just before the `html.appmode` rules in
@@ -71,6 +82,8 @@ tools/crosscheck/run.sh            # Java engine vs JS port: answer splitting, n
 python3 tools/build-web-demo.py    # rebuild web-demo/index.html after editing web-demo/src/
 python3 tools/extension-test.py    # the extension in a real Chromium on stand-in feeds, ~6 min (CHROMIUM=… if Playwright's own is missing)
 python3 tools/build-safari.py      # build/safari/Reelcards-safari.zip for Apple's packager (docs/SAFARI.md)
+python3 tools/fetch-videos.py --check-filters   # the video list's filters on made-up videos (no key needed)
+YOUTUBE_API_KEY=… python3 tools/fetch-videos.py # web-demo/videos.json, as the Pages workflow makes it daily (docs/VIDEOS.md)
 python3 tools/lab-shots.py --cards long|short|anki --states q a hint   # PNGs of the design lab in build/shots/
 python3 tools/lab-shots.py --deck any.apkg --pages 5   # any Anki file in the lab, 8 cards a page (CHROMIUM=… if Playwright's own is missing)
 ./gradlew assembleDebug            # the APK (needs the Android SDK); CI builds it on every push

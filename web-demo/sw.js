@@ -1,7 +1,7 @@
 /* Lets the home-screen Reelcards open with no signal. The page is one file, so this keeps a copy of
    it (and the icons and Google's fonts once they've loaded) and serves that when the network fails.
    Pages are network first, so a new version shows as soon as there's a connection. */
-const CACHE = "reelcards-v3";
+const CACHE = "reelcards-v4";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -27,6 +27,14 @@ self.addEventListener("fetch", e => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(page, copy)); }
       return res;
     }).catch(() => caches.match(page).then(hit => hit || caches.match("./index.html"))));
+    return;
+  }
+  if (url.origin === location.origin && url.pathname.endsWith("/videos.json")) {
+    // the day's video list (tools/fetch-videos.py): the newest when online, the saved one when not
+    e.respondWith(fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./videos.json", copy)); }
+      return res;
+    }).catch(() => caches.match("./videos.json")));
     return;
   }
   // everything else (icons, fonts): the saved copy, or fetch and save it
