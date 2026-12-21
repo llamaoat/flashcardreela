@@ -266,7 +266,8 @@ function renderPhone(anim){
   scr.querySelectorAll("[data-motion]").forEach(el => motion(el, el.dataset.motion));
   fitCards(scr);
   $("phone").classList.toggle("feedmode", UI.screen==="feed");
-  if (anim) { scr.classList.remove("enter"); void scr.offsetWidth; scr.classList.add("enter"); }
+  if (anim) { scr.classList.remove("enter"); scr.classList.toggle("fromtop", !!UI.fromTop); void scr.offsetWidth; scr.classList.add("enter"); }
+  UI.fromTop = false;
   if (UI.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = UI.toast; scr.appendChild(t); timers.push(setTimeout(()=>t.style.opacity="0", 2200)); UI.toast = ""; }
   startCardTimers();
 }
@@ -275,7 +276,7 @@ function feedHTML(){
   const it = UI.current;
   if (!it) return tabs()+Render.plainReel(0, 215, UI.host);
   if (it.kind === "reel") return tabs()+Render.plainReel(it.n, it.hue, UI.host);
-  return tabs()+Render.card(it, Object.assign(cardOpts(), {coach: it.coach && !it.revealed && !it.liked && it.pick<0}));
+  return tabs()+Render.card(it, Object.assign(cardOpts(), {coach: it.coach && !it.revealed && !it.liked && it.pick<0}))+(it.revisit?'<div class="backnote">'+esc(it.revisit.note)+'</div>':'');
 }
 
 /* Fit pass: if a card's content would spill out of the host app's safe zone, shrink it a step at a
@@ -334,7 +335,8 @@ function motion(el, kind){
   const STEP_ = small ? 27 : 30, N = words.length, STEP = STEP_, R = small ? 260 : 320, BX = W*.42, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
   const G = 9, pts = []; for (let y=-G; y<H+G; y+=G) for (let x=-G; x<W+G; x+=G) pts.push([x+rnd()*G*.8, y+rnd()*G*.8, 4+rnd()*4, rnd(), rnd()*6.28]);
-  const cyF = +el.dataset.cy || .5, sx = W*.2, sy = H*cyF, fadeN = Math.min(sy, H-sy)/STEP_ + .5;
+  const cyF = +el.dataset.cy || .5, sx = W*.2, sy = H*cyF, head = el.dataset.scrim === "1" && el.parentElement.querySelector("h3");
+  const fadeN = Math.min(sy, (head ? head.offsetTop - 26 : H) - sy)/STEP_ + .5; // on the welcome screen the words fade out before they reach the heading
   let vis = true; // not drawn while it's scrolled out of view or the tab is hidden (nothing to see, and it's the busiest thing on the page)
   if ("IntersectionObserver" in window) new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(el);
   function frame(t){
@@ -356,6 +358,8 @@ function motion(el, kind){
 }
 /* The colour field and the sea itself (PAL, paletteAt, field, sea) live in sea.js, shared with the Feed page. */
 
+/* which exam choice is the one in force: the option whose length the days left still fit (it counts down) */
+function examPick(t){ if (!E.settings.examDate) return 0; const d = E.examDaysLeft(t); return d <= 7 ? 7 : d <= 14 ? 14 : d <= 30 ? 30 : 90; }
 function dashHTML(){
   const t = now(), k = E.dk(t), d = E.day(k), rr = E.recallRate(k,7), f = E.forecast(t);
   let fs = "At "+f.mins+" min of reels a day you'll see about "+f.perDay+" cards a day"+(f.capped?" (your daily limit)":"")+": about "+f.minsOnCards+" min of revision you barely notice.";
@@ -365,11 +369,12 @@ function dashHTML(){
   for (let i=0;i<n;i++){ const x = E.stats.days[k-(n-1-i)]; const v = x?[x.reviews,x.skips]:[0,0]; vals.push(v); max = Math.max(max, v[0]+v[1]); }
   const bars = vals.map((v,i)=>'<div><i style="height:'+(v[1]/max*64)+'px;background:var(--bar2)"></i><i style="height:'+(v[0]/max*64)+'px;background:var(--accent)"></i>'+((i%2===(n-1)%2)?'<span>'+new Date(t-(n-1-i)*DAY).getDate()+'</span>':'')+'</div>').join("");
   const decks = [...new Set(E.cards.map(c=>c.deck))].map(dk=>{ const cs = E.cards.filter(c=>c.deck===dk); const nw = cs.filter(c=>c.state===NEW).length, ld = cs.filter(c=>c.state===REVIEW).length, lg = cs.length-nw-ld, due = cs.filter(c=>c.state!==NEW&&c.due<=t).length;
-    return '<div class="mini2"><b>'+esc(dk)+'</b><br><span class="muted">'+ld+' learned · '+lg+' learning · '+nw+' new · '+due+' due now</span></div>'; }).join("");
+    const armed = UI.removing === dk; // a second tap removes it, as on Android
+    return '<div class="mini2 deckrow"><div><b>'+esc(dk)+'</b><br><span class="muted">'+ld+' learned · '+lg+' learning · '+nw+' new · '+due+' due now</span></div><button class="rm'+(armed?' armed':'')+'" data-act="removeDeck" data-v="'+esc(dk)+'">'+(armed?"Tap to confirm":"Remove")+'</button></div>'; }).join("");
   const saved = E.cards.filter(c=>c.saved);
   const favs = RC.DIMS.map(dm=>{ const fv = E.bandit.favourite(dm); if (!fv) return ""; return '<div style="font-size:13px">'+RC.DIMLABEL[dm]+': <b>'+esc(LABEL[fv])+'</b> <span class="muted">('+Math.round(E.bandit.mean(dm,fv)*100)+'% held)</span></div>'; }).join("");
   const quiet = E.snoozeUntil > t ? " Quiet mode for a few minutes after lots of fast skips." : "";
-  return tabs()+'<div class="app'+(E.cards.length?' hastop':'')+'" style="padding-top:'+(E.cards.length?'236px':'52px')+'">'+(E.cards.length?'<div class="hero top" data-motion="decks" data-cy=".42"></div>':'')+'<div class="status"><b>On</b><div class="muted" style="font-size:12.5px">Cards appear in TikTok, Instagram, YouTube Shorts, Snapchat, Facebook, X, Reddit and Pinterest.'+quiet+'</div></div>'+
+  return tabs()+'<div class="app'+(E.cards.length?' hastop':'')+'" style="padding-top:'+(E.cards.length?'236px':'52px')+'">'+(E.cards.length?'<div class="hero top" data-motion="decks" data-cy=".42"></div>':'')+'<div class="status"><b>'+(APP?"Ready":"On")+'</b><div class="muted" style="font-size:12.5px">'+(APP?"Your cards are in the For You tab here: swipe up through it. Phones only let the Android app (and the Safari and computer extensions) put cards inside TikTok itself.":"Cards appear in TikTok, Instagram, YouTube Shorts, Snapchat, Facebook, X, Reddit and Pinterest.")+quiet+'</div></div>'+
     '<div class="sec">Today</div><div class="tiles"><div class="tile"><b>'+d.reviews+'</b><small>cards done</small></div><div class="tile"><b>'+d.skips+'</b><small>skipped</small></div><div class="tile"><b>'+(rr<0?"–":Math.round(rr*100)+"%")+'</b><small>remembered, last 7 days</small></div><div class="tile"><b>'+E.streak(k)+'</b><small>day streak</small></div></div>'+
     '<div class="box"><span class="steplbl">Forecast</span><span style="font-size:13px">'+esc(fs)+'</span></div>'+
     '<div class="box"><span class="steplbl">Rhythm</span><span style="font-size:13px">'+esc(E.rhythmText())+'</span>'+(E.calibration.describe()?'<span class="steplbl" style="margin-top:4px">Your memory</span><span style="font-size:13px">'+esc(E.calibration.describe())+'</span>':'')+'</div>'+
@@ -377,7 +382,8 @@ function dashHTML(){
     (saved.length?'<div class="box"><span class="steplbl">Saved ('+saved.length+')</span>'+saved.slice(0,5).map(c=>'<div class="mini2">'+esc(c.f)+'</div>').join("")+'</div>':'')+
     '<div class="box"><span class="steplbl">Your cards</span>'+(decks||'<span class="muted">No cards yet.</span>')+'<button class="abtn ghost" data-act="addCards">Add cards</button></div>'+
     '<div class="box"><span class="steplbl">How often</span><div class="seg">'+["chill","normal","cram","demo"].map(m=>'<button data-act="setIntensity" data-v="'+m+'" class="'+(E.settings.intensity===m?"on":"")+'">'+m[0].toUpperCase()+m.slice(1)+'</button>').join("")+'</div>'+
-    '<span style="font-size:13px">'+(E.settings.examDate?"Exam in "+E.examDaysLeft(t)+" days":"No exam date set")+' · Themes: '+(E.settings.vibes.length?E.settings.vibes.map(v=>LABEL[v]).join(", "):"none")+'</span></div>'+
+    '<span class="steplbl" style="margin-top:6px">Your exam · '+(E.settings.examDate?"in "+E.examDaysLeft(t)+(E.examDaysLeft(t)===1?" day":" days"):"no date set")+'</span><div class="seg">'+[[7,"1 wk"],[14,"2 wks"],[30,"1 mth"],[90,"3 mths"],[0,"None"]].map(x=>'<button data-act="setExam" data-v="'+x[0]+'" class="'+(examPick(t)===x[0]?"on":"")+'">'+x[1]+'</button>').join("")+'</div>'+
+    '<span class="muted" style="font-size:12.5px">Themes: '+(E.settings.vibes.length?E.settings.vibes.map(v=>LABEL[v]).join(", "):"none")+'</span></div>'+
     '<div class="box"><span class="steplbl">What the engine has learned about you</span>'+(favs||'<span class="muted" style="font-size:13px">Nothing yet. After a few cards it learns which looks you actually watch.</span>')+'</div>'+
     '<button class="abtn ghost" data-act="testCard">Show a test card</button><button class="abtn ghost" data-act="resetApp" style="'+(UI.confirmReset?"color:var(--bad)":"")+'">'+(UI.confirmReset?"Tap again to erase everything":"Reset everything")+'</button></div>';
 }
@@ -448,14 +454,39 @@ function asItem(sh){ return Object.assign({kind:"card", revealed:false, liked:fa
 function finishCurrent(dwell){
   const cur = UI.current; if (!cur || cur.kind!=="card") return null;
   cur.done = true; hush();
-  return E.onCardFinished(cur, outcomeOf(cur, dwell!=null?dwell:performance.now()-cur.shownAt), now()).summary;
+  const o = outcomeOf(cur, dwell!=null?dwell:performance.now()-cur.shownAt), rv = cur.revisit;
+  if (rv) { // a card they came back to: one they did isn't graded twice, one skipped again isn't a second skip
+    const answered = cur.revealed || cur.liked || cur.pick >= 0 || (cur.got||[]).some(Boolean);
+    if (rv.looking || !answered) return rv.looking ? "Looked back at a card already done" : "Looked back at a skipped card";
+    const r = E.onCardFinished(cur, o, now()); if (r.grade) E.dropRequeue(cur.card);
+    UI.back = {it:cur, grade:r.grade, shared:o.shared}; return r.summary;
+  }
+  const r = E.onCardFinished(cur, o, now());
+  UI.back = {it:cur, grade:r.grade, shared:o.shared}; // swiping back from the next reel brings it up again
+  return r.summary;
+}
+/* Swipe back from the reel after a card and the card comes back (mirrors ReelWatcherService and the extension): one
+   they did shows its answer and a note, one they skipped can be answered now. It never counts as a new reel. */
+function goBack(){
+  const cur = UI.current, b = UI.back;
+  if (!UI.onboarded || UI.screen !== "feed" || !cur) return;
+  if (cur.kind === "card" && cur.revisit) { swipe(); return; } // either way takes it away
+  if (cur.kind !== "reel" || !b) return;
+  const did = !!b.grade || !!b.shared, cap = t => t[0].toUpperCase() + t.slice(1);
+  const it = did ? Object.assign({}, b.it, {revealed:true, settled:true, done:false, got:(b.it.got||[]).slice()})
+    : Object.assign({}, b.it, {revealed:false, liked:false, likedBefore:false, pick:-1, saved:false, hinted:false, beat:0, count:null, got:[], moreOpen:false, settled:false, done:false});
+  it.coach = false; it.shownAt = performance.now();
+  it.revisit = {under:cur, looking:did, note: b.grade ? "You did this card already · " + cap(b.grade) : did ? "You shared this card already" : "You skipped this one. Have a go?"};
+  UI.current = it; UI.why = {show:b.it, prev:"Went back to the card before this reel"}; UI.fromTop = true; render(true);
 }
 function showItem(sh, prev){ UI.current = asItem(sh); if (UI.coachLeft > 0) { UI.current.coach = true; UI.coachLeft--; } UI.lastShow = sh; UI.why = {show:sh, prev}; speak(sh.s.voice); }
 function swipe(dwell){
   if (!UI.onboarded) return;
   UI.screen = "feed";
+  const rv = UI.current && UI.current.kind==="card" && UI.current.revisit;
   const prev = finishCurrent(dwell);
-  if (UI.current && UI.current.kind==="reel") UI.lastHue = UI.current.hue;
+  if (rv) { UI.current = rv.under; UI.why = {prev}; render(true); return; } // back on the reel it was shown over: not a new reel
+  if (UI.current && UI.current.kind==="reel") { UI.lastHue = UI.current.hue; UI.back = null; } // only the reel straight after a card leads back to it
   UI.reelN++;
   const sh = E.onReelSwipe(now(), UI.host);
   if (sh) showItem(sh, prev);
@@ -539,7 +570,10 @@ $("screen").addEventListener("click", e => {
       case "testCard": testCard(); return;
       case "finishSetup": finishSetup(); return;
       case "addCards": UI.addMode = true; go("decks"); return;
-      case "setIntensity": E.settings.intensity = v; renderPhone(false); renderSide(); return;
+      case "removeDeck": if (UI.removing !== v) { UI.removing = v; renderPhone(false); return; }
+        UI.removing = null; E.removeDeck(v); render(false); return;
+      case "setIntensity": E.settings.intensity = UI.intensity = v; render(false); return; // render saves it too
+      case "setExam": UI.exam = +v; E.settings.examDate = UI.exam ? now() + UI.exam*DAY : 0; render(false); return;
       case "resetApp": if (!UI.confirmReset) { UI.confirmReset = true; renderPhone(false); return; } resetAll(); render(true); return;
       case "like": { const r = b.getBoundingClientRect(), p = $("screen").getBoundingClientRect(); like(r.left-p.left+r.width/2, r.top-p.top+r.height/2); return; }
       case "reveal": reveal(); return;
@@ -583,13 +617,14 @@ $("hostbar").addEventListener("click", e => {
 });
 
 let busy = false, ty = null;
-$("phone").addEventListener("wheel", e => { if (UI.screen!=="feed") return; e.preventDefault(); if (busy || Math.abs(e.deltaY) < 20) return; busy = true; swipe(); setTimeout(()=>busy=false, 450); }, {passive:false});
+$("phone").addEventListener("wheel", e => { if (UI.screen!=="feed") return; e.preventDefault(); if (busy || Math.abs(e.deltaY) < 20) return; busy = true; if (e.deltaY < 0) goBack(); else swipe(); setTimeout(()=>busy=false, 450); }, {passive:false});
 $("phone").addEventListener("touchstart", e => { ty = UI.screen==="feed" ? e.touches[0].clientY : null; }, {passive:true});
-$("phone").addEventListener("touchend", e => { if (ty==null) return; const dy = e.changedTouches[0].clientY - ty; ty = null; if (dy < -50) swipe(); }, {passive:true});
-document.addEventListener("keydown", e => { const tag = document.activeElement.tagName; if ((e.key==="ArrowDown"||e.key==="j") && !["SELECT","INPUT","TEXTAREA"].includes(tag) && UI.screen==="feed") { e.preventDefault(); swipe(); } });
+$("phone").addEventListener("touchend", e => { if (ty==null) return; const dy = e.changedTouches[0].clientY - ty; ty = null; if (dy < -50) swipe(); else if (dy > 50) goBack(); }, {passive:true});
+document.addEventListener("keydown", e => { const tag = document.activeElement.tagName; if (["SELECT","INPUT","TEXTAREA"].includes(tag) || UI.screen!=="feed") return;
+  if (e.key==="ArrowDown"||e.key==="j") { e.preventDefault(); swipe(); } else if (e.key==="ArrowUp"||e.key==="k") { e.preventDefault(); goBack(); } });
 $("swipe").onclick = () => { if (auto) return; if (!UI.onboarded) { skipSetup(); return; } swipe(); };
 $("skipSetup").onclick = () => skipSetup();
-$("nextday").onclick = () => { if (auto) return; if (!UI.onboarded) skipSetup(); const prev = finishCurrent(3000); const t = now(); const nx = new Date(t); nx.setDate(nx.getDate()+1); nx.setHours(8,0,0,0); offset += nx.getTime()-t; E.lastSwipeAt = 0; UI.current = null; UI.why = {prev:(prev?prev+" · ":"")+"Jumped to 8:00 tomorrow. New session."}; render(true); };
+$("nextday").onclick = () => { if (auto) return; if (!UI.onboarded) skipSetup(); const prev = finishCurrent(3000); const t = now(); const nx = new Date(t); nx.setDate(nx.getDate()+1); nx.setHours(8,0,0,0); offset += nx.getTime()-t; E.lastSwipeAt = 0; UI.current = null; UI.back = null; UI.why = {prev:(prev?prev+" · ":"")+"Jumped to 8:00 tomorrow. New session."}; render(true); };
 $("reset").onclick = () => { if (auto) return; resetAll(); render(true); };
 $("mins").oninput = e => { E.settings.minutesPerDay = +e.target.value; $("minsOut").textContent = e.target.value+" min"; renderSide(); if (UI.screen==="dash") renderPhone(false); };
 ["night","tint"].forEach(id => $(id).addEventListener("change", () => { if (UI.screen==="feed") renderPhone(false); renderLab(); }));

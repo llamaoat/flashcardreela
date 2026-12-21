@@ -29,7 +29,10 @@ function draw(){
   $("exam").value = String(meta.exam == null ? 14 : meta.exam);
   $("intensity").value = E.settings.intensity;
   $("vibes").innerHTML = VIBES.map(v => '<label><input type="checkbox" data-vibe="'+v+'"'+(E.settings.vibes.includes(v)?" checked":"")+'>'+LABEL[v]+'</label>').join("");
-  const decks = [...have].map(n => { const cs = E.cards.filter(c => c.deck === n); return '<div>'+n+': '+cs.filter(c => c.state === RC.REVIEW).length+' learned, '+cs.filter(c => c.state === RC.NEW).length+' new</div>'; });
+  // a deck's name can come from an Anki file or pasted notes, so it's escaped; your own decks can be removed here
+  const decks = [...have].map(n => { const cs = E.cards.filter(c => c.deck === n), own = !DECKS[n];
+    return '<div class="row">'+esc(n)+': '+cs.filter(c => c.state === RC.REVIEW).length+' learned, '+cs.filter(c => c.state === RC.NEW).length+' new'+
+      (own ? ' <button class="small" data-remove="'+esc(n)+'">Remove</button>' : '')+'</div>'; });
   $("mine").innerHTML = decks.length ? decks.join("") : "No cards yet. Pick a deck above, or add your own.";
 }
 
@@ -37,6 +40,14 @@ RCState.load().then(r => { E = r.E; meta = r.meta; if (meta.firstDay == null) me
 // a tab finished a card: show the new numbers, and change the newest copy next time
 RCState.onChange(() => RCState.load().then(r => { E = r.E; meta = r.meta; draw(); }));
 
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+let removing = null; // a second tap removes it, so one slip doesn't lose a deck
+$("mine").addEventListener("click", e => {
+  const b = e.target.closest("[data-remove]"); if (!b) return;
+  const n = b.dataset.remove;
+  if (removing !== n) { removing = n; b.textContent = "Tap again to remove"; return; }
+  removing = null; change(E2 => { E2.removeDeck(n); });
+});
 $("decks").addEventListener("change", e => {
   const n = e.target.dataset.deck; if (!n) return;
   const on = e.target.checked, days = +$("exam").value;
