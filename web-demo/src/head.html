@@ -64,6 +64,11 @@ h1 span{color:var(--muted);font-weight:500}
 .phone.feedmode{touch-action:none}
 .screen{position:absolute;inset:0;overflow:hidden;container-type:size}
 .screen.enter{animation:up .3s cubic-bezier(.2,.8,.2,1)}
+.screen.enter.fromtop{animation-name:down} /* a card they went back to comes down from above */
+@keyframes down{from{transform:translateY(-28px);opacity:0}to{transform:none;opacity:1}}
+.deckrow{display:flex;align-items:center;gap:10px}.deckrow>div{flex:1;min-width:0}
+.deckrow .rm{background:none;border:0;color:var(--muted);font:500 13px var(--body);padding:12px 0 12px 10px;cursor:pointer}.deckrow .rm.armed{color:var(--bad)}
+.backnote{position:absolute;top:46px;left:50%;transform:translateX(-50%);z-index:13;max-width:88%;text-align:center;font:600 13px/1.3 system-ui,sans-serif;color:#111;background:rgba(255,255,255,.96);padding:8px 14px;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
 @keyframes up{from{transform:translateY(38%);opacity:.4}to{transform:none;opacity:1}}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 button{font-family:var(--body);cursor:pointer}
@@ -558,7 +563,7 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
 /* Add to Home Screen: the offer on the page, and the app itself (opened from the home screen, or ?app=1):
    just the phone, filling the screen, with nothing of the demo around it */
 .get{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
-.get h2{margin:0;font-size:26px;font-weight:600;letter-spacing:-.8px}
+.get h2:not(.sech){margin:0;font-size:26px;font-weight:600;letter-spacing:-.8px}
 .getlead{margin:0}
 .gets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media (max-width:1000px){.gets{grid-template-columns:minmax(0,1fr)}}

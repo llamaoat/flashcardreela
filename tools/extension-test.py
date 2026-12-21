@@ -255,7 +255,19 @@ def get_started(ctx, sw, ext_id):
         move(page, "youtube", 1)
         if card_up(page): shown = True; break
     check("and cards slip in again", shown)
-    page.close(); popup.close()
+    page.close()
+    # your own deck, named like markup (decks can come from shared Anki files): shown as text, and removable
+    popup.fill("#notes", "Osmosis - diffusion of water\nMitosis - cell division"); popup.fill("#notesDeck", "<b>My</b> notes")
+    popup.click("#makeCards"); popup.wait_for_timeout(700)
+    mine = popup.locator("#mine")
+    check("a deck name is shown as text, not markup", "<b>My</b> notes" in mine.inner_text() and mine.locator("b").count() == 0, mine.inner_html()[:200])
+    rm = mine.locator('[data-remove]')
+    check("your own deck has Remove (ready-made ones are unticked instead)", rm.count() == 1)
+    rm.click(); popup.wait_for_timeout(300)
+    check("  one tap asks to confirm", "<b>My</b> notes" in sorted({c["deck"] for c in storage(sw)["engine"]["cards"]}))
+    mine.locator('[data-remove]').click(); popup.wait_for_timeout(700)
+    check("  the second removes it", "<b>My</b> notes" not in {c["deck"] for c in storage(sw)["engine"]["cards"]})
+    popup.close()
 
 def revisit(ctx, sw, ext_id):
     print("Scrolling back to a card")

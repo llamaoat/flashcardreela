@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased: web demo and extension fixes
+
+- **Going back to a card in the web demo and home-screen app**, as on Android and in the extension: swipe down
+  (or press ↑) on the reel after a card and it comes back. One you did shows its answer and "You did this card
+  already · Good" and isn't graded twice; one you skipped says "You skipped this one. Have a go?" and counts
+  when you answer it. Going back never counts as a new reel.
+- **The web app's dashboard**:
+  - your exam date can now be changed there (1 week to 3 months, or none);
+  - a change to how often cards come is now saved (it was lost on reload);
+  - each deck has *Remove* (tap twice), as on Android;
+  - on the home-screen app it no longer says cards appear inside TikTok and the others, which only the
+    Android app and the extensions can do.
+- **Extension popup**: deck names (which can come from shared Anki files) are shown as text, never as markup,
+  and your own decks can be removed there (tap twice). `removeDeck` is now in the JavaScript engine too,
+  matching the Java one.
+- **Website**: the welcome animation's words no longer run into the heading on the home-screen app; the
+  "How it works" and "Get Reelcards" headings are the same size; the computer steps describe the welcome page
+  and Get started; the tagline names iPhone and computer as well as Android.
+
 ## 1.3.2: going back to a card, smoother cards
 
 - **Get started (Android).** The first screen's main button now picks GCSE Biology and Chemistry, "Normal" and
