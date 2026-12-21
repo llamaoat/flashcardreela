@@ -1,7 +1,7 @@
 /* Lets the home-screen Reelcards open with no signal. The page is one file, so this keeps a copy of
    it (and the icons and Google's fonts once they've loaded) and serves that when the network fails.
    Pages are network first, so a new version shows as soon as there's a connection. */
-const CACHE = "reelcards-v2";
+const CACHE = "reelcards-v3";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -20,11 +20,13 @@ self.addEventListener("fetch", e => {
   const fonts = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
   if (url.origin !== location.origin && !fonts) return;
   if (req.mode === "navigate") {
-    // the page: the newest when online, the saved copy when not (whatever the query string)
+    // a page: the newest when online, the saved copy when not (whatever the query string). Each page is kept under its
+    // own name, so opening the Feed or the privacy page doesn't replace the app's copy.
+    const page = /\/(index\.html)?$/.test(url.pathname) ? "./index.html" : url.pathname;
     e.respondWith(fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./index.html", copy)); }
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(page, copy)); }
       return res;
-    }).catch(() => caches.match("./index.html")));
+    }).catch(() => caches.match(page).then(hit => hit || caches.match("./index.html"))));
     return;
   }
   // everything else (icons, fonts): the saved copy, or fetch and save it

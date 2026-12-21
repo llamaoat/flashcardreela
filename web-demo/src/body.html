@@ -60,15 +60,16 @@
       <article class="gcard" id="g-iphone">
         <span class="badge" hidden>For your phone</span>
         <h3>iPhone</h3>
-        <p class="muted">iPhones don't let any app draw over TikTok, so a card can't slip in by itself. This gives you the app and a one-tap card.</p>
+        <p class="muted">iPhones don't let apps draw over TikTok, so Reelcards goes on your Home Screen as a web app. It opens full screen like any other app, works without signal, and opens on a card each time you tap it.</p>
         <div id="safariGet" hidden><p class="muted">Or in <b>Safari</b>: the Reelcards extension slips cards in between videos on the YouTube, TikTok and Instagram websites. Install it and switch it on in Settings. Then open YouTube Shorts in Safari, allow Reelcards there (⋯, then Reelcards), and tap Get started on the bar at the top.</p>
           <a class="btn primary" id="safariLink" href="#">Add to Safari</a></div>
         <details class="fold"><summary>Show the steps</summary><ol>
-          <li>Open this page in <b>Safari</b>. Tap <b>Share</b>, then <b>Add to Home Screen</b>. Open it and tap <b>Get started</b>.</li>
-          <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, <b>Add Action</b>, then <b>Open URLs</b>. Paste this link:
-            <input type="text" readonly id="cardLink" aria-label="Link for the Shortcut"> <button class="btn" id="copyLink">Copy link</button></li>
-          <li>Name it <b>Reelcards</b>, then add it to your Home Screen, Action Button or Back Tap. Tap it when you want a card.</li>
-        </ol><p class="muted small">Optional: in Shortcuts, Automation, <b>App</b>, pick TikTok and <b>Is Opened</b>, then <b>Run Immediately</b>, add <b>Wait</b> 5 minutes and the same <b>Open URLs</b>. Untested on a real iPhone. Use the home-screen copy or Safari for the app, not both: they keep separate cards.</p></details>
+          <li>Open this page in <b>Safari</b>. (In TikTok or Instagram, tap <b>•••</b> and open it in your browser.)</li>
+          <li>Tap <b>Share</b> <span class="shareslot"></span> (on iOS 26, tap <b>•••</b> first), scroll down and tap <b>Add to Home Screen</b>. Leave <b>Open as Web App</b> on, then tap <b>Add</b>.</li>
+          <li>Open <b>Reelcards</b> from your Home Screen and tap <b>Get started</b>. From then on, tap the icon whenever you want a card.</li>
+        </ol><p class="muted small"><b>Or use it in Safari instead</b>, with a card on your Action Button or Back Tap: in the <b>Shortcuts</b> app, tap <b>+</b>, then <b>Open URLs</b>, and paste this link:</p>
+          <div class="linkrow"><input type="text" readonly id="cardLink" aria-label="Link for the Shortcut"><button class="btn" id="copyLink">Copy link</button></div>
+          <p class="muted small">An automation can run it a few minutes after you open TikTok (Automation, <b>App</b>, TikTok, <b>Is Opened</b>). Safari keeps its own cards, apart from the Home Screen app's, so use one or the other. Not tried on a real iPhone yet.</p></details>
       </article>
       <article class="gcard" id="g-computer">
         <span class="badge" hidden>For your computer</span>
@@ -200,3 +201,5 @@
   <p>Free. No account, no ads, and nothing you watch is saved or sent anywhere.</p>
   <nav aria-label="Links"><a href="privacy.html">Privacy</a><a href="https://github.com/llamaoat/flashcardreela">Source code</a><a href="https://github.com/llamaoat/flashcardreela/blob/main/docs/TESTERS.md">Testing it? Read this</a><a href="feed.html">Reelcards Feed</a></nav>
 </footer>
+
+<div class="turnup"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="6" width="18" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M9 34a17 17 0 0 0 13 9M22 43l-4 1m4-1-1-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>Turn your phone upright to use Reelcards</div>

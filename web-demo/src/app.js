@@ -54,13 +54,24 @@ function apkgSummary(r){
 // switch on the web, so that setup step is skipped.
 const APP = /[?&]app=1\b/.test(location.search) || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 if (APP) document.documentElement.classList.add("appmode");
+// Android paints its status bar in the page's theme colour, so the app keeps it matched to the screen. (An iPhone
+// draws the home-screen app under its status bar instead: see .appmode in head.html.)
+function themeColour(c){ const m = document.querySelector('meta[name="theme-color"]'); if (m && m.content !== c) m.content = c; }
+const SHARE_ICON = '<svg class="shareic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M8 10H6.5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function installOffer(){
   const box = $("install");
-  if (APP || !/^https?:$/.test(location.protocol)) return; // needs a real web address, not a file
+  if (!/^https?:$/.test(location.protocol)) return; // needs a real web address, not a file
+  // the copy kept for no signal. The home-screen app registers it too: on an iPhone it has its own storage, apart from Safari's.
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (APP) return;
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (ios) {
-    box.innerHTML = '<p><b>Put it on your home screen:</b> tap Share <span aria-hidden="true">(the square with an arrow)</span>, then <b>Add to Home Screen</b>. It opens full screen, like an app, and works without signal.</p>';
+    // TikTok's, Instagram's and Snapchat's own browsers can't add to the Home Screen
+    box.innerHTML = /Instagram|FBAN|FBAV|BytedanceWebview|musical_ly|TikTok|Snapchat|LinkedInApp/i.test(ua)
+      ? '<p><b>Open this page in Safari to put Reelcards on your Home Screen.</b> This app\'s own browser can\'t: tap <b>•••</b> and choose to open it in your browser.</p>'
+      : '<p><b>Put Reelcards on your Home Screen.</b> It opens full screen like an app, works without signal and opens on a card each time.</p>' +
+        '<ol><li>Tap <b>Share</b> ' + SHARE_ICON + ' (on iOS 26, tap <b>•••</b> first).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li>' +
+        '<li>Leave <b>Open as Web App</b> on, then tap <b>Add</b>.</li></ol>';
     box.hidden = false;
     return;
   }
@@ -80,6 +91,7 @@ function getSection(){
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const android = /Android/.test(ua), mine = ios ? "g-iphone" : android ? "g-android" : "g-computer";
   const card = $(mine); card.classList.add("mine"); card.querySelector(".badge").hidden = false;
+  document.querySelectorAll(".shareslot").forEach(s => { s.innerHTML = SHARE_ICON; });
   const steps = card.querySelector("details.fold"); if (steps) steps.open = true; // the steps for your own device are open
   if (SAFARI_LINK) { $("safariLink").href = SAFARI_LINK; $("safariGet").hidden = false; }
   const link = location.origin + location.pathname.replace(/[^/]*$/, "") + "?app=1&card=1";
@@ -181,7 +193,22 @@ function restoreMedia(want){
   });
 }
 addEventListener("pagehide", save);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
+/* The home-screen app opens on a card, so the icon is a one-tap card: when it starts, and when you come back to it
+   after a minute or more, unless a card is already waiting for an answer. Leaving a card counts as swiping past it,
+   timed up to when you left. */
+let hiddenAt = 0, hiddenPerf = 0; // when the app was left, by the clock (a locked phone can stop performance.now) and by the page's timer
+function cardOnOpen(leftAt){
+  if (!APP || !UI.onboarded || !E.cards.length) return;
+  const it = UI.current;
+  if (UI.screen === "feed" && it && it.kind === "card" && !it.done && !it.revealed && !it.liked && it.pick < 0) return;
+  const prev = finishCurrent(it && it.kind === "card" && leftAt ? Math.max(0, leftAt - it.shownAt) : undefined);
+  const sh = E.forceShow(now(), UI.host); if (!sh) return;
+  showItem(sh, prev); UI.screen = "feed"; render(true);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); hiddenPerf = performance.now(); save(); }
+  else if (hiddenAt) { const away = Date.now() - hiddenAt; hiddenAt = 0; if (away >= 60000) cardOnOpen(hiddenPerf); }
+});
 
 /* ---------------- night mode + colour match ---------------- */
 function isNight(){ const m = $("night").value; if (m==="on") return true; if (m==="off") return false; const h = new Date(now()).getHours(); return h >= 22 || h < 6; }
@@ -201,7 +228,7 @@ function tabs(){
   if (!UI.onboarded) return "";
   const dash = UI.screen === "dash", I = Render.I;
   const icons = dash ? "" : {tiktok:'<span class="tic">'+I.search+'</span>', instagram:'<span class="tic">'+I.camera+'</span>', youtube:'<span class="tic">'+I.search+'</span><span class="tic">'+I.dots+'</span>'}[UI.host] || "";
-  return '<div class="tabs'+(dash ? " ondash" : " h-"+UI.host)+'"><button data-act="tab" data-v="dash" class="'+(dash?"on":"")+'">Reelcards</button><button data-act="tab" data-v="feed" class="'+(dash?"":"on")+'">'+(dash ? "For You" : FEEDTAB[UI.host] || "For You")+'</button>'+icons+'</div>';
+  return '<div class="tabs'+(dash ? " ondash"+(E.cards.length ? "" : " plain") : " h-"+UI.host)+'"><button data-act="tab" data-v="dash" class="'+(dash?"on":"")+'">Reelcards</button><button data-act="tab" data-v="feed" class="'+(dash?"":"on")+'">'+(dash ? "For You" : FEEDTAB[UI.host] || "For You")+'</button>'+icons+'</div>';
 }
 let timers = [];
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
@@ -266,6 +293,9 @@ function renderPhone(anim){
   scr.querySelectorAll("[data-motion]").forEach(el => motion(el, el.dataset.motion));
   fitCards(scr);
   $("phone").classList.toggle("feedmode", UI.screen==="feed");
+  const plain = !!scr.querySelector(".app:not(.sea):not(.hastop)"); // a light screen in light mode: see .plain in head.html
+  $("phone").classList.toggle("plain", plain);
+  if (APP) themeColour(UI.screen==="feed" ? "#000000" : plain && !matchMedia("(prefers-color-scheme: dark)").matches ? "#FAFAF8" : "#0B2140");
   if (anim) { scr.classList.remove("enter"); scr.classList.toggle("fromtop", !!UI.fromTop); void scr.offsetWidth; scr.classList.add("enter"); }
   UI.fromTop = false;
   if (UI.toast) { const t = document.createElement("div"); t.className = "toast"; t.textContent = UI.toast; scr.appendChild(t); timers.push(setTimeout(()=>t.style.opacity="0", 2200)); UI.toast = ""; }
@@ -335,8 +365,9 @@ function motion(el, kind){
   const STEP_ = small ? 27 : 30, N = words.length, STEP = STEP_, R = small ? 260 : 320, BX = W*.42, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
   const G = 9, pts = []; for (let y=-G; y<H+G; y+=G) for (let x=-G; x<W+G; x+=G) pts.push([x+rnd()*G*.8, y+rnd()*G*.8, 4+rnd()*4, rnd(), rnd()*6.28]);
-  const cyF = +el.dataset.cy || .5, sx = W*.2, sy = H*cyF, head = el.dataset.scrim === "1" && el.parentElement.querySelector("h3");
-  const fadeN = Math.min(sy, (head ? head.offsetTop - 26 : H) - sy)/STEP_ + .5; // on the welcome screen the words fade out before they reach the heading
+  const top = parseFloat(getComputedStyle(el).paddingTop) || 0; // the home-screen app's status bar, which the sea runs under but the words keep below
+  const cyF = +el.dataset.cy || .5, sx = W*.2, sy = top + (H - top)*cyF, head = el.dataset.scrim === "1" && el.parentElement.querySelector("h3");
+  const fadeN = Math.min(sy - top, (head ? head.offsetTop - 26 : H) - sy)/STEP_ + .5; // on the welcome screen the words fade out before they reach the heading
   let vis = true; // not drawn while it's scrolled out of view or the tab is hidden (nothing to see, and it's the busiest thing on the page)
   if ("IntersectionObserver" in window) new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(el);
   function frame(t){
@@ -374,7 +405,7 @@ function dashHTML(){
   const saved = E.cards.filter(c=>c.saved);
   const favs = RC.DIMS.map(dm=>{ const fv = E.bandit.favourite(dm); if (!fv) return ""; return '<div style="font-size:13px">'+RC.DIMLABEL[dm]+': <b>'+esc(LABEL[fv])+'</b> <span class="muted">('+Math.round(E.bandit.mean(dm,fv)*100)+'% held)</span></div>'; }).join("");
   const quiet = E.snoozeUntil > t ? " Quiet mode for a few minutes after lots of fast skips." : "";
-  return tabs()+'<div class="app'+(E.cards.length?' hastop':'')+'" style="padding-top:'+(E.cards.length?'236px':'52px')+'">'+(E.cards.length?'<div class="hero top" data-motion="decks" data-cy=".42"></div>':'')+'<div class="status"><b>'+(APP?"Ready":"On")+'</b><div class="muted" style="font-size:12.5px">'+(APP?"Your cards are in the For You tab here: swipe up through it. Phones only let the Android app (and the Safari and computer extensions) put cards inside TikTok itself.":"Cards appear in TikTok, Instagram, YouTube Shorts, Snapchat, Facebook, X, Reddit and Pinterest.")+quiet+'</div></div>'+
+  return tabs()+'<div class="app'+(E.cards.length?' hastop':'')+'" style="padding-top:calc('+(E.cards.length?'236px':'52px')+' + var(--sat))">'+(E.cards.length?'<div class="hero top" data-motion="decks" data-cy=".42"></div>':'')+'<div class="status"><b>'+(APP?"Ready":"On")+'</b><div class="muted" style="font-size:12.5px">'+(APP?"Tap the Reelcards icon whenever you want a card: it opens on one. Or swipe up through the For You tab here. (Only the Android app and the browser extensions can put cards inside TikTok itself.)":"Cards appear in TikTok, Instagram, YouTube Shorts, Snapchat, Facebook, X, Reddit and Pinterest.")+quiet+'</div></div>'+
     '<div class="sec">Today</div><div class="tiles"><div class="tile"><b>'+d.reviews+'</b><small>cards done</small></div><div class="tile"><b>'+d.skips+'</b><small>skipped</small></div><div class="tile"><b>'+(rr<0?"–":Math.round(rr*100)+"%")+'</b><small>remembered, last 7 days</small></div><div class="tile"><b>'+E.streak(k)+'</b><small>day streak</small></div></div>'+
     '<div class="box"><span class="steplbl">Forecast</span><span style="font-size:13px">'+esc(fs)+'</span></div>'+
     '<div class="box"><span class="steplbl">Rhythm</span><span style="font-size:13px">'+esc(E.rhythmText())+'</span>'+(E.calibration.describe()?'<span class="steplbl" style="margin-top:4px">Your memory</span><span style="font-size:13px">'+esc(E.calibration.describe())+'</span>':'')+'</div>'+
@@ -737,4 +768,7 @@ function siteHero(){
 if (!restore()) fresh(); render(true); if (!APP) { renderLab(); getSection(); siteHero(); } installOffer();
 // ?card=1 (the iPhone Shortcut's link): open straight on a card. Before setup, that's Get started's choices.
 if (/[?&]card=1\b/.test(location.search)) { if (!UI.onboarded) quickStart(); else if (E.cards.length) testCard(); }
+else cardOnOpen();
+// the home-screen app asks the phone to keep its cards when space runs low (Android allows it for installed apps)
+if (APP && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 })();

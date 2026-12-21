@@ -1,7 +1,28 @@
 # Changelog
 
-## Unreleased: web demo and extension fixes
+## Unreleased: the iPhone home-screen app, web demo and extension fixes
 
+- **The home-screen app (iPhone, iPad and Android) now behaves more like an installed app**:
+  - it fills the whole screen, under the status bar and the home indicator: the feed sits between them on
+    black, as TikTok's does, the welcome sea and the dashboard run under the clock, and the light setup screens
+    get a dark band behind it (the status bar's text is white);
+  - it opens on a card, and again when you come back to it after a minute or more (unless a card is still
+    waiting), so its icon is a one-tap card;
+  - it works without signal on an iPhone too: it now keeps its own offline copy, because a home-screen app there
+    has its own storage, apart from Safari's;
+  - no zooming in when you type your notes (text fields are 16px on touch screens), no double-tap zoom, no
+    grey flash on taps and no long-press pop-ups;
+  - on an iPad it's a phone-shaped column in the middle; a phone turned on its side asks to be turned upright;
+  - it's marked as the app before anything is drawn, so the website no longer flashes up first;
+  - it asks to keep its storage (`navigator.storage.persist`), and on Android the status bar follows the screen's
+    colour.
+- **Getting it on an iPhone**: the steps now match iOS 26 (Share is under *•••*, then *Add to Home Screen*
+  with *Open as Web App* on), show the Share icon, and tell people in TikTok's or Instagram's own browser to
+  open the page in Safari first. The Shortcut is now an alternative for using it in Safari, not an extra step:
+  Safari keeps its own cards, apart from the home-screen app's, so the old steps set up two separate copies.
+- **Offline copy**: opening the Feed (or any other page) no longer replaces the app's saved copy, so the
+  installed app still opens with no signal (cache `reelcards-v3`).
+- **Dashboard with no decks**: its tabs were white on the light screen; they're dark now.
 - **Going back to a card in the web demo and home-screen app**, as on Android and in the extension: swipe down
   (or press ↑) on the reel after a card and it comes back. One you did shows its answer and "You did this card
   already · Good" and isn't graded twice; one you skipped says "You skipped this one. Have a go?" and counts
