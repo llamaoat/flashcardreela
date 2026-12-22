@@ -2,6 +2,14 @@
 
 ## Unreleased: the iPhone home-screen app, web demo and extension fixes
 
+- **Browser extension 0.4.0: nothing to set up, and it moves like a reel** (Safari, Chrome and Edge):
+  - a new install sets itself up (GCSE Biology and Chemistry, "Normal", no exam date) and shows a card on the first
+    video, with a *Change* button. Someone who removes all their cards isn't given them back;
+  - on a phone the card slides in from the bottom as the next video lands, stays under the finger and leaves at the
+    speed of the swipe; a light flick is enough; nothing is blurred behind it; a quick second swipe reaches the video;
+  - **fixed: saves could get stuck behind a closed or slow tab.** Its place in the queue was never given up, so every
+    later save waited 2 seconds and landed late;
+  - `docs/SAFARI.md` has the text to paste into App Store Connect.
 - **Real videos in the home-screen app.** Its For You tab can now play YouTube Shorts in place of the pretend
   reels, with cards slipping in between as usual. Students don't find or paste anything:
   - `tools/fetch-videos.py` makes the list once a day in the Pages workflow: topic searches with SafeSearch on

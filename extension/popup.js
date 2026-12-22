@@ -9,7 +9,7 @@ let E, meta;
 if (location.hash === "#tab") document.body.classList.add("tab"), $("tabTip").hidden = true;
 
 /* every change: the newest save, changed and saved under the shared lock (state.js), then shown */
-function change(fn){ return RCState.update((E2, m2) => { const out = fn(E2, m2); m2.onboarded = E2.cards.length > 0; return out; })
+function change(fn){ return RCState.update((E2, m2) => { const had = E2.cards.length > 0, out = fn(E2, m2); m2.onboarded = E2.cards.length > 0; m2.hadCards = m2.hadCards || had || m2.onboarded; return out; })
   .then(r => { E = r.E; meta = r.meta; RCState.cleanMedia(E); draw(); return r.out; }); }
 const MIME = {png:"image/png", jpeg:"image/jpeg", gif:"image/gif", webp:"image/webp", bmp:"image/bmp", mp3:"audio/mpeg", ogg:"audio/ogg", m4a:"audio/mp4", wav:"audio/wav", flac:"audio/flac"};
 function dataUrl(bytes, type){ let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return "data:" + type + ";base64," + btoa(s); }

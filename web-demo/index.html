@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- What this page may load (tools/build-web-demo.py fills in the hashes of its two scripts): its own files, Google's
      fonts, and frames only from YouTube's privacy-enhanced player, for the home-screen app's real videos. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fp9QvIYiEyT2Wymq3XK8uzeGMtdrXjhVliVZ84eX/lE=' 'sha256-YLiFwoNjDcMMEZYGN707AL7g+IZ/vg0yyrnDVcFVhMU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fp9QvIYiEyT2Wymq3XK8uzeGMtdrXjhVliVZ84eX/lE=' 'sha256-dHxSkM02U6yzJy2EGJ7fM2XdEay3nWiMmxw27SPFEQU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* The home-screen app (opened from the Home Screen, or with ?app=1) is marked before anything is drawn, so the
@@ -796,7 +796,7 @@ html.appmode .app.sea > .hero{padding-top:var(--sat)} /* the sea runs under the 
         <span class="badge" hidden>For your phone</span>
         <h3>iPhone</h3>
         <p class="muted">iPhones don't let apps draw over TikTok, so Reelcards goes on your Home Screen as a web app. It opens full screen like any other app, works without signal, and opens on a card each time you tap it.</p>
-        <div id="safariGet" hidden><p class="muted">Or in <b>Safari</b>: the Reelcards extension slips cards in between videos on the YouTube, TikTok and Instagram websites. Install it and switch it on in Settings. Then open YouTube Shorts in Safari, allow Reelcards there (⋯, then Reelcards), and tap Get started on the bar at the top.</p>
+        <div id="safariGet" hidden><p class="muted">Or in <b>Safari</b>: the Reelcards extension slips cards in between videos on the YouTube, TikTok and Instagram websites. Install it, switch it on in Settings and choose Allow for the sites on the same screen. Then open YouTube Shorts in Safari: a card comes up by itself.</p>
           <a class="btn primary" id="safariLink" href="#">Add to Safari</a></div>
         <details class="fold"><summary>Show the steps</summary><ol>
           <li>Open this page in <b>Safari</b>. (In TikTok or Instagram, tap <b>•••</b> and open it in your browser.)</li>
@@ -815,7 +815,7 @@ html.appmode .app.sea > .hero{padding-top:var(--sat)} /* the sea runs under the 
           <li>Unzip the file. You get a folder called <b>Reelcards-extension</b>; keep it somewhere safe, because Chrome reads it from there.</li>
           <li>Open <b>chrome://extensions</b> (Edge: <b>edge://extensions</b>) and switch on <b>Developer mode</b>.</li>
           <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
-          <li>A welcome page opens: click <b>Get started</b>, then open one of the sites. Your first video brings a card.</li>
+          <li>A welcome page opens, already set up. Open one of the sites: your first video brings a card.</li>
         </ol></details>
         <p class="muted small">Not in the Chrome Web Store yet, so it's installed this way.</p>
       </article>
@@ -3217,7 +3217,7 @@ function videoReelHTML(it){
     '</span><button class="vnext" data-act="nextReel">Next</button></div></div>'+
     '<div class="vslide vnext" aria-hidden="true"></div></div>';
 }
-const VID_NOTICE = 'For You plays short videos from YouTube, which sees your phone\'s internet address and may set its own cookies. '+
+const VID_NOTICE = 'Videos in For You come from YouTube, which sees your phone\'s internet address and may set its own cookies. '+
   'Your cards and answers stay on your phone. You can turn videos off any time. YouTube\'s <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Terms</a> and '+
   'Google\'s <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> apply to them. '+
   '<a href="privacy.html#real-videos-in-the-home-screen-app" target="_blank" rel="noopener">More</a>';

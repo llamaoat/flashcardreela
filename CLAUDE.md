@@ -50,8 +50,8 @@ looks*. Audience: UK GCSE students, 14–16. Android first, open source (GPLv3).
 - `extension/`: the browser extension (Chrome/Edge, Manifest V3, and Safari on iPhone, iPad and Mac) for TikTok,
   Instagram Reels, YouTube Shorts and X. Its own files are `manifest.json`, `content.js` (spots the next video,
   draws the card in a shadow root; on a phone the card fills the screen and a finger drags it, as `CardView`
-  does), `popup.*`, `welcome.*` (opens at install: one-tap Get started; Safari may never open it, so a feed with
-  nothing set up shows a Get started bar too), `setup.js` (Get started and Safari's site question, shared by all
+  does), `popup.*`, `welcome.*` (opens at install, already set up; Safari may never open it, so the first
+  feed sets itself up too: `autoSetup`, only if `RCSetup.isNew`, never for someone who removed their cards), `setup.js` (that and Safari's site question, shared by all
   three), `guard.js` (loaded at document_start so the card's touches, clicks, scrolls and keys reach no site
   code: `content.js` handles them in `__rcGuard`, using `composedPath()[0]` as the target), `sound.js` (videos
   restart from touchend/click/keydown, else muted with "Tap for sound") and `state.js`; `lib/` is copied from `web-demo/src/` by

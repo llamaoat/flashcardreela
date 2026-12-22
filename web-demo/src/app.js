@@ -354,7 +354,7 @@ function videoReelHTML(it){
     '</span><button class="vnext" data-act="nextReel">Next</button></div></div>'+
     '<div class="vslide vnext" aria-hidden="true"></div></div>';
 }
-const VID_NOTICE = 'For You plays short videos from YouTube, which sees your phone\'s internet address and may set its own cookies. '+
+const VID_NOTICE = 'Videos in For You come from YouTube, which sees your phone\'s internet address and may set its own cookies. '+
   'Your cards and answers stay on your phone. You can turn videos off any time. YouTube\'s <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Terms</a> and '+
   'Google\'s <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> apply to them. '+
   '<a href="privacy.html#real-videos-in-the-home-screen-app" target="_blank" rel="noopener">More</a>';

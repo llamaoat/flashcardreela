@@ -105,7 +105,15 @@ def launch(p, phone=False):
         if ctx.service_workers: break
         time.sleep(.25)
     sw = ctx.service_workers[0]
+    if not phone: no_welcome(ctx, sw)
     return ctx, sw, sw.url.split("/")[2], profile
+
+def no_welcome(ctx, sw):
+    """Closes the welcome page the install opens (it sets Reelcards up by itself) and goes back to a new install."""
+    wait_for(lambda: any(pg.url.endswith("/welcome.html") for pg in ctx.pages), 6, ctx.pages[0])
+    for pg in list(ctx.pages):
+        if pg.url.endswith("/welcome.html"): pg.close()
+    time.sleep(.6); reset(sw)
 
 def storage(sw):
     """The extension's saved state, as the content scripts and the popup see it."""
@@ -126,7 +134,7 @@ def move(page, site, steps, back=False):
             page.evaluate("(d) => { const f = document.getElementById('feed'); f.scrollTo({top: Math.round(f.scrollTop / innerHeight + d) * innerHeight}); }", -1 if back else 1)
         else:
             page.keyboard.press("ArrowUp" if back else "ArrowDown")
-        page.wait_for_timeout(1100)  # the extension looks every 0.6 s
+        page.wait_for_timeout(1100)  # the the card has landed by then
 
 def overlay(page):
     return page.locator("#reelcards-overlay")
@@ -184,13 +192,13 @@ def wait_for(ok, secs, page):
         page.wait_for_timeout(200)
     return ok()
 
-def swipe(page, cdp, dy, x=195, y=None, ms=160):
+def swipe(page, cdp, dy, x=195, y=None, ms=160, moves=8):
     """A finger dragged dy pixels up (negative) or down the screen, through Chrome's own touch input."""
     y = y if y is not None else (620 if dy < 0 else 220)
     cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
-    for i in range(1, 9):
-        page.wait_for_timeout(ms / 8)
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y + dy * i / 8}]})
+    for i in range(1, moves + 1):
+        page.wait_for_timeout(ms / moves)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y + dy * i / moves}]})
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
 def note(page):
@@ -321,13 +329,10 @@ def phone(ctx, sw, ext_id):
     # carry on in a copy the test opens itself: Playwright attaches late to a tab an extension opens, and can miss
     # the stand-in sites for it
     url = welcome.url; welcome.close(); welcome = ctx.new_page(); welcome.goto(url)
-    welcome.wait_for_selector("#go", state="visible")
-    check("  it starts with one button: Get started", welcome.is_visible("#go") and not welcome.is_visible("#s-allow"))
-    welcome.tap("#go")
     welcome.wait_for_selector("#s-ready", state="visible", timeout=5000)
     st = storage(sw)
     decks = sorted({c["deck"] for c in st["engine"]["cards"]}) if st else []
-    check("one tap sets it up: GCSE Biology and Chemistry, Normal, no exam date",
+    check("  and sets itself up, with nothing to tap: GCSE Biology and Chemistry, Normal, no exam date",
           decks == ["GCSE Biology", "GCSE Chemistry"] and st["engine"]["settings"]["intensity"] == "normal" and not st["engine"]["settings"]["examDate"], decks)
     check("  Chrome allows the video sites already, so it goes straight to them (Safari asks first)", not welcome.is_visible("#s-allow"))
     check("  with a button for each site", welcome.locator("#sites a").count() == 4)
@@ -412,28 +417,47 @@ def phone(ctx, sw, ext_id):
 
 def phone_setup(ctx, sw, ext_id):
     print("On a phone, set up from the video page (for when Safari doesn't open the welcome page)")
+    no_welcome(ctx, sw)
     page = ctx.new_page(); page.goto(PAGES["youtube-phone"][1])
-    chip = page.locator("#reelcards-setup")
-    check("with nothing set up, a feed offers Get started at the top", wait_for(lambda: chip.count() == 1 and chip.locator(".go").is_visible(), 4, page))
-    check("  above the site's own banner", page.evaluate("() => document.elementFromPoint(195, 40) === document.getElementById('reelcards-setup')"))
-    first = where(page, "youtube")
-    chip.locator(".x").tap(); page.wait_for_timeout(500)
-    st = storage(sw)
-    check("\"Not now\" puts it away", chip.count() == 0 and where(page, "youtube") == first)
-    check("  for a day", st and st["meta"]["setupLater"] > time.time() * 1000 + 23 * 3600 * 1000)
-    page.reload(); page.wait_for_timeout(1500)
-    check("  so it doesn't come back on the next visit", page.locator("#reelcards-setup").count() == 0)
-    sw.evaluate("() => new Promise(ok => chrome.storage.local.get('reelcards', r => { r.reelcards.meta.setupLater = 0; chrome.storage.local.set(r, ok); }))")
-    page.reload()
-    check("a day later it's back", wait_for(lambda: page.locator("#reelcards-setup .go").count() == 1, 4, page))
-    page.locator("#reelcards-setup .go").tap()
     shown = wait_for(lambda: card_up(page), 4, page)
     st = storage(sw)
     decks = sorted({c["deck"] for c in st["engine"]["cards"]}) if st else []
-    check("one tap on it sets up GCSE Biology and Chemistry", decks == ["GCSE Biology", "GCSE Chemistry"] and st["meta"]["onboarded"] is True, decks)
-    check("  and a card comes up on this video straight away", shown)
-    check("  and the bar is gone", page.locator("#reelcards-setup").count() == 0)
+    check("a new install needs no taps: opening a feed brings a card", shown)
+    check("  from GCSE Biology and Chemistry", decks == ["GCSE Biology", "GCSE Chemistry"] and st["meta"]["onboarded"] is True, decks)
+    intro = overlay(page).locator(".intro")
+    check("  it says what it picked, with a way to change it", intro.is_visible() and "Biology and Chemistry" in intro.inner_text() and intro.locator("button").is_visible())
+    first = where(page, "youtube")
+    with ctx.expect_page() as tab: intro.locator("button").tap()
+    check("  Change opens the decks", tab.value.url.endswith("/popup.html#tab"), tab.value.url)
+    tab.value.close(); page.bring_to_front()
+    check("  and the card is still there", card_up(page))
+    cdp = ctx.new_cdp_session(page)
+    # the feel of it: under the finger, springs back, a light flick is enough
+    y = "() => new DOMMatrix(getComputedStyle(document.getElementById('reelcards-overlay').shadowRoot.querySelector('.frame')).transform).m42"
+    check("  it fills the screen with nothing dimmed behind it", overlay(page).locator(".dim").is_hidden())
+    pt = lambda t, yy: cdp.send("Input.dispatchTouchEvent", {"type": t, "touchPoints": [] if t == "touchEnd" else [{"x": 195, "y": yy}]})
+    pt("touchStart", 600)
+    for k in range(1, 11): pt("touchMove", 600 - 12*k); page.wait_for_timeout(20)
+    at = page.evaluate(y); check("the card stays under the finger", -122 <= at <= -106, at)
+    page.wait_for_timeout(150); pt("touchMove", 479); page.wait_for_timeout(20); pt("touchEnd", 0); page.wait_for_timeout(500)
+    check("  let go after stopping: it springs back", card_up(page) and abs(page.evaluate(y)) < 1)
+    pt("touchStart", 300)
+    for k in range(1, 9): pt("touchMove", 300 + 20*k); page.wait_for_timeout(16)
+    at = page.evaluate(y); pt("touchEnd", 0); check("  the wrong way it only gives a little", 5 < at < 60 and card_up(page), at)
+    page.wait_for_timeout(450)
+    swipe(page, cdp, -90, ms=30, moves=2); page.wait_for_timeout(420)  # few moves: this browser takes ~50 ms to draw each
+    check("a light flick is enough to move on", not card_up(page))
     check("  and the video didn't move", where(page, "youtube") == first)
+    # someone who removes all their cards isn't given them back
+    popup = open_popup(ctx, ext_id)
+    for d in ("GCSE Biology", "GCSE Chemistry"): popup.uncheck('input[data-deck="%s"]' % d); popup.wait_for_timeout(400)
+    popup.close(); page.reload()
+    chip = page.locator("#reelcards-setup")
+    check("cards someone removed don't come back by themselves: a bar offers Get started", wait_for(lambda: chip.count() == 1 and chip.locator(".go").is_visible(), 4, page) and not storage(sw)["engine"]["cards"])
+    check("  above the site's own banner", page.evaluate("() => document.elementFromPoint(195, 40) === document.getElementById('reelcards-setup')"))
+    chip.locator(".x").tap(); page.wait_for_timeout(500)
+    st = storage(sw)
+    check("\"Not now\" puts it away for a day", chip.count() == 0 and st["meta"]["setupLater"] > time.time() * 1000 + 23 * 3600 * 1000)
     page.close()
 
 def sound_fallback(ctx, sw, ext_id):
@@ -457,6 +481,22 @@ def sound_fallback(ctx, sw, ext_id):
     check("  which gives the sound back", r["after"], r)
     page.close()
 
+def saves(ctx, sw, ext_id):
+    print("The queue for saving (background.js)")
+    a, b = open_popup(ctx, ext_id), open_popup(ctx, ext_id)
+    took = "() => { const t = performance.now(); return RCState.update(() => 1).then(() => performance.now() - t); }"
+    ask = "(id) => { chrome.runtime.sendMessage({type:'lock', id}, () => { void chrome.runtime.lastError; }); }"
+    for n in range(3): a.evaluate(ask, "left%d" % n)   # places in the queue that nobody will use
+    a.wait_for_timeout(150); a.close(); b.wait_for_timeout(150)
+    ms = b.evaluate(took)
+    check("a closed tab doesn't hold up anyone's saves", ms < 1000, round(ms))
+    b.evaluate(ask, "stuck"); b.wait_for_timeout(100)  # one that never hands it back, in a tab that stays open
+    first, second, third = b.evaluate(took), b.evaluate(took), b.evaluate(took)
+    check("  and one stuck holder delays saves once, not every time after", first < 2600 and third < 500, [round(first), round(second), round(third)])
+    got = b.evaluate("() => Promise.all([1,2,3,4,5].map(() => RCState.update((E, m) => { m.t = (m.t || 0) + 1; }))).then(() => RCState.load()).then(r => r.meta.t)")
+    check("  and saves asked for together all count", got == 5, got)
+    b.close()
+
 def run(only=None):
     with sync_playwright() as p:
         for is_phone, tests in ((False, TESTS), (True, PHONE_TESTS)):
@@ -478,7 +518,7 @@ def run(only=None):
     print("\n%d of %d checks passed" % (sum(results), len(results)))
     return 0 if all(results) else 1
 
-TESTS = [("basics", basics), ("get_started", get_started), ("revisit", revisit), ("sound_fallback", sound_fallback)]
+TESTS = [("basics", basics), ("get_started", get_started), ("revisit", revisit), ("sound_fallback", sound_fallback), ("saves", saves)]
 PHONE_TESTS = [("phone", phone), ("phone_setup", phone_setup)]
 
 if __name__ == "__main__":

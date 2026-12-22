@@ -20,10 +20,9 @@ On an iPhone or iPad: [docs/SAFARI.md](../docs/SAFARI.md).
 
 ## Use it
 
-1. On the welcome page, in the popup, or on the **Get started** bar a video site shows when nothing's set up
-   yet, tap **Get started**. One tap picks GCSE Biology and Chemistry, "Normal" cards and no exam date. In
-   Safari there's one more step, allowing it on the video sites, because Safari asks before an extension works
-   on a website. Everything is still there to change in the popup:
+1. There's nothing to set up: the welcome page, or the first video site you open, picks GCSE Biology and Chemistry,
+   "Normal" cards and no exam date by itself. In Safari you allow it on the video sites first, because Safari asks
+   before an extension works on a website. Everything is there to change in the popup:
    other ready-made decks, your own notes, an Anki file, your exam date, and how often you want cards
    (*Demo* shows one every 2 videos, which is handy for trying it).
 2. Open TikTok, Instagram Reels, YouTube Shorts or X and scroll as normal. The first video after Get
@@ -68,8 +67,8 @@ The popup shows what you've done today and what's due, and *Reset everything* cl
   phone allows sound from. If a phone still refuses, `sound.js` plays the video muted and offers **Tap for
   sound**.
 - `welcome.html` opens once, at install, in the website's deep-sea look (`lib/sea.js`, `lib/orca.js`). Safari
-  doesn't always open it, so a feed with nothing set up shows a **Get started** bar instead (*Not now* keeps
-  it away for a day). `setup.js` is Get started and the Safari site question, shared by the welcome page, the
+  doesn't always open it, so a feed sets a new install up too. Someone who has removed all their cards gets a **Get started** bar
+  instead (*Not now* keeps it away for a day). `setup.js` is Get started and the Safari site question, shared by the welcome page, the
   popup and the bar.
 - `state.js` keeps everything in `chrome.storage.local`, shared by every tab and the popup.
 - `lib/` is copied from `web-demo/src/` by `tools/build-extension.py`: the engine, the card renderer,
