@@ -14,15 +14,23 @@ yet, it says so.
   Feed page, and YouTube, for the home-screen app's real videos, are separate controllers of whatever they collect.
 - **The ICO's Age Appropriate Design Code ("Children's Code")**, because students under 18 use it. It's used as
   a guide, not formally assessed: collect nothing, no profiling or tracking off the device, no location, high
-  privacy by default (the Feed's and the home-screen app's video loading is off until you agree), clear plain-language
+  privacy by default (the Feed loads nothing until you agree), clear plain-language
   explanations, and no tricks to get children to share more.
 - **PECR (the UK's cookie and similar-technologies rules).** The apps' own storage on your device is strictly
   necessary to work. On the Feed page and with the home-screen app's real videos, third-party players may set
-  cookies, which is why they ask first.
+  cookies. The Feed asks first; the home-screen app says so on its first screen.
 - **COPPA (United States).** Reelcards is not directed at children under 13 and collects no personal
   information.
 - **Google Play policies** on user data, the Accessibility API and target audience (the app's audience is 13 and
   over). See `docs/PLAY-STORE.md`.
+
+### Open question: YouTube videos on by default
+
+The home-screen app plays YouTube videos from the start, a choice made by the project's owner. It tells people
+first and can be turned off, but it doesn't ask. The Children's Code expects high privacy by default for under-18s,
+and PECR expects consent before cookies that aren't strictly necessary, which YouTube's player may set. **A notice
+may not be enough under either.** Get advice before promoting the app to schools, or go back to asking (the version
+in commit `e771b23` asks with one tap).
 
 ### Where data goes
 
@@ -33,7 +41,7 @@ yet, it says so.
   address). Your data stays in your browser's storage.
 - **Browser extension:** everything stays in the browser's extension storage. No server.
 - **Reelcards Feed:** as the web demo, plus the video players loaded from YouTube or TikTok as described above.
-- **Home-screen app's real videos:** as the web demo, plus, once you turn them on, YouTube's player (privacy-enhanced
+- **Home-screen app's real videos:** as the web demo, plus, unless you turn them off, YouTube's player (privacy-enhanced
   domain). The day's list of video ids comes from Reelcards' own site; GitHub's servers make it with the YouTube Data
   API, using a key kept in the repository's secrets, never on anyone's phone.
 - **Nowhere else:** we run no servers, databases, accounts or analytics.
@@ -42,7 +50,8 @@ yet, it says so.
 
 - **GitHub:** hosts the source code, the downloadable apps and the web pages (GitHub Pages).
 - **Google Fonts:** supplies the fonts to the web pages.
-- **YouTube and TikTok:** the Feed page, and YouTube for the home-screen app's real videos, only after you agree.
+- **YouTube and TikTok:** the Feed page, only after you agree; and YouTube for the home-screen app's real videos,
+  which are on from the start and can be turned off.
   The daily list of videos is made with YouTube API Services.
 - **AnkiDroid:** only if you connect your Anki decks, on the same phone.
 - **Google Play:** if you install from there, under Google's own terms.
@@ -154,7 +163,7 @@ yet, it says so.
 - **Identify applicable regulations:** Done: listed above.
 - **Maintain security documentation:** Done: this file, `docs/PLAY-STORE.md`, `docs/ENGINE.md` and `docs/DESIGN.md`, updated with any change that touches data.
 - **Create a data flow diagram:** Done: see *Where data goes* above, in words.
-- **Implement proper consent mechanisms:** Done: the accessibility permission has its own consent screen (Android's settings only open after *Agree*); the Feed page asks for consent, including a 13-or-over confirmation, before it loads anything, and the home-screen app asks the same before it loads any YouTube video; colour matching is off until you switch it on; and numbers are only shared when you tap *Share*.
+- **Implement proper consent mechanisms:** Done: the accessibility permission has its own consent screen (Android's settings only open after *Agree*); the Feed page asks for consent, including a 13-or-over confirmation, before it loads anything. The home-screen app's YouTube videos are the exception: they're on by default, with a notice on the first screen and an off switch, not a consent question (see *Open question* below); colour matching is off until you switch it on; and numbers are only shared when you tap *Share*.
 - **Document third-party service providers:** Done: listed above, under *Who else is involved*.
 
 ### Manage Your Secrets

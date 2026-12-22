@@ -24,8 +24,8 @@ looks*. Audience: UK GCSE students, 14–16. Android first, open source (GPLv3).
   website), so new things placed at the top or bottom of a phone screen need them added. It opens on a card
   (`cardOnOpen`). On an iPhone it has its own storage and service worker, apart from Safari's. Bump `CACHE` in
   `sw.js` if you add files it should keep offline.
-- Real videos (home-screen app only, `docs/VIDEOS.md`): YouTube Shorts replace the pretend reels once the student
-  taps *Turn videos on* (asked once, in the feed: `askVideosHTML`; 13 or over, YouTube sees the IP). The list is
+- Real videos (home-screen app only, `docs/VIDEOS.md`): YouTube Shorts replace the pretend reels, on by
+  default (the owner's choice; `UI.vidOff`). The first screen and the first video say YouTube sees the IP. The list is
   `videos.json`, ids only, made daily by `tools/fetch-videos.py` in the Pages workflow from `tools/video-topics.txt`
   with the `YOUTUBE_API_KEY` secret. It's never in git, and the app ignores it after 30 days (YouTube's rules).
   `nextReel()` picks a video or a pretend reel. A video sits in a real scroller (`watchVideo`), because a finger

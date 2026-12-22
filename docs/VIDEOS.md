@@ -21,11 +21,12 @@ makes the list of videos itself, once a day.
    No more than 3 videos come from one channel.
 3. The ids of the videos that pass (up to 300) go into `videos.json`, which is published with the site. Nothing
    else is kept.
-4. The home-screen app downloads `videos.json` from Reelcards' own site. The first time a video would play, it
-   asks once: YouTube will see the phone's internet address, and the student must be 13 or over. Only after
-   *Turn videos on* does it load anything from YouTube, in YouTube's privacy-enhanced player
-   (`youtube-nocookie.com`). Each video starts muted (YouTube's own player turns the sound on) and loops until the student swipes on.
-   Videos don't repeat until the student has seen the whole list.
+4. The home-screen app downloads `videos.json` from Reelcards' own site and plays the videos, **on from the start**.
+   Its first screen says YouTube will see the phone's internet address, before *Get started*; the first video says
+   it again with a *Turn off* button; the dashboard has the switch. Videos play in YouTube's privacy-enhanced player
+   (`youtube-nocookie.com`). Each starts muted (YouTube's own player turns the sound on) and loops until the student
+   swipes on. Videos don't repeat until the student has seen the whole list. On by default may fall short of UK
+   rules for under-18s: see *Open question* in [SECURITY.md](SECURITY.md).
 5. With no signal, no list, or videos turned off, the app shows its pretend reels, as before.
 
 Students' phones never call YouTube's API, and the key is never in the page.

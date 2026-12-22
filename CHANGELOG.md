@@ -7,8 +7,8 @@
   - `tools/fetch-videos.py` makes the list once a day in the Pages workflow: topic searches with SafeSearch on
     strict, then each video checked (public, embeddable, not age-restricted, not made for kids, 3 minutes or
     less, no blocklisted title words, at most 3 a channel);
-  - the app asks once, in the feed, before loading anything from YouTube (13 or over; YouTube sees the phone's
-    internet address), and the dashboard turns videos on or off;
+  - they're on from the start: the first screen says YouTube sees the phone's internet address before Get
+    started, the first video says it again with *Turn off*, and the dashboard has the switch;
   - videos play in YouTube's privacy-enhanced player, muted at first and looping; they don't repeat until
     all have been seen, and a swipe on the video (a real scroller, since the player is YouTube's page) or
     **Next** moves on; swiping down on the video after a card brings the card back;

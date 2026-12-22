@@ -1,6 +1,6 @@
 # Privacy
 
-*Last updated: 21 December 2026. Applies to the Reelcards Android app, the web demo (and the home-screen app made from it), the Reelcards Feed page and the browser extension.*
+*Last updated: 22 December 2026. Applies to the Reelcards Android app, the web demo (and the home-screen app made from it), the Reelcards Feed page and the browser extension.*
 
 Reelcards is built for school students, so it's built to know as little as possible.
 
@@ -8,7 +8,8 @@ Reelcards is built for school students, so it's built to know as little as possi
 Internet permission, so it can't send anything anywhere. Everything stays in one file on your phone.
 The exceptions are videos: the separate [Reelcards Feed](#the-reelcards-feed) web page, and the
 [real videos in the home-screen app](#real-videos-in-the-home-screen-app), load videos from YouTube (the
-Feed also from TikTok). Both ask you first, and say exactly what that means.
+Feed also from TikTok). The Feed asks you first. The home-screen app's videos are on from the start: its first
+screen says so, and you can turn them off.
 
 ## What the accessibility permission is used for
 
@@ -73,9 +74,11 @@ and each video checked: public, not age-restricted, not made for young children,
 phone downloads that list from Reelcards' own site, like the page itself. The list is only video ids, and
 it's remade every day.
 
-- **Off until you turn it on:** the first time a video would play, the app explains what's below and asks
-  you to confirm you're 13 or over. Nothing is loaded from YouTube until you tap *Turn videos on*. *Not now*,
-  or turning them off later on the dashboard, keeps the pretend reels, and the app doesn't contact YouTube.
+- **On from the start, and you can turn it off:** the app's first screen says that YouTube sees your phone's
+  internet address, before you tap *Get started*. Nothing is loaded from YouTube until you've started and a
+  video comes up. The first video says it again, with a *Turn off* button (if you set the app up before videos
+  were added, that's where you'll see it first), and the dashboard has *Turn videos off*. Once they're off, the
+  app doesn't contact YouTube.
 - **What it contacts:** to play a video, your phone loads it from YouTube's privacy-enhanced domain
   (`youtube-nocookie.com`), inside a sandboxed frame. YouTube can see your device's internet address, your
   browser's details and which video was asked for, and may set or read its own cookies, under its own
@@ -85,7 +88,7 @@ it's remade every day.
   [Google Privacy Policy](https://policies.google.com/privacy) apply to them.
 - **What it doesn't do:** it doesn't send YouTube (or us) your cards, answers or settings. Only the video on
   screen is loaded, and it's removed when you swipe on. With no signal, it's the pretend reels.
-- **What it keeps on your device:** that you turned videos on (with the date), and which videos you've seen
+- **What it keeps on your device:** whether videos are on or off, and which videos you've seen
   lately, so they don't repeat. *Reset everything* removes it.
 - **Safety:** the page's Content Security Policy lets it run only its own two scripts and load frames only
   from YouTube's privacy-enhanced domain. Video ids from the list must match a strict pattern before they're
@@ -160,8 +163,8 @@ Reelcards app that holds it), deletes it all.
 ## Children
 
 Reelcards is made for students aged 13 and over, and collects no personal data from anyone, of any
-age: there's no account, and nothing leaves the phone. The video parts (the Feed page and the home-screen
-app's real videos) are off until someone confirms they're 13 or over.
+age: there's no account. Your cards and answers never leave the phone. The parts that play videos (the Feed page
+and the home-screen app) are for people aged 13 or over, and contact YouTube or TikTok as described above.
 
 
 ## Security
