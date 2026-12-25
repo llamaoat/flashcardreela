@@ -5,6 +5,9 @@ flashcards between them. It works in any browser, including Chrome on an iPhone,
 
 Open it: **https://llamaoat.github.io/flashcardreela/feed.html**
 
+On a phone, the home-screen app may suit better: it plays YouTube Shorts that Reelcards picks every day, with
+nothing to paste ([VIDEOS.md](VIDEOS.md)).
+
 ## Set it up (about a minute)
 
 1. **Read the notice and tick the box.** The Feed is different from the rest of Reelcards: to play a

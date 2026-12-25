@@ -2,6 +2,31 @@
 
 ## Unreleased: the iPhone home-screen app, web demo and extension fixes
 
+- **Browser extension 0.4.0: nothing to set up, and it moves like a reel** (Safari, Chrome and Edge):
+  - a new install sets itself up (GCSE Biology and Chemistry, "Normal", no exam date) and shows a card on the first
+    video, with a *Change* button. Someone who removes all their cards isn't given them back;
+  - on a phone the card slides in from the bottom as the next video lands, stays under the finger and leaves at the
+    speed of the swipe; a light flick is enough; nothing is blurred behind it; a quick second swipe reaches the video;
+  - **fixed: saves could get stuck behind a closed or slow tab.** Its place in the queue was never given up, so every
+    later save waited 2 seconds and landed late;
+  - `docs/SAFARI.md` has the text to paste into App Store Connect.
+- **Real videos in the home-screen app.** Its For You tab can now play YouTube Shorts in place of the pretend
+  reels, with cards slipping in between as usual. Students don't find or paste anything:
+  - `tools/fetch-videos.py` makes the list once a day in the Pages workflow: topic searches with SafeSearch on
+    strict, then each video checked (public, embeddable, not age-restricted, not made for kids, 3 minutes or
+    less, no blocklisted title words, at most 3 a channel);
+  - they're on from the start: the first screen says YouTube sees the phone's internet address before Get
+    started, the first video says it again with *Turn off*, and the dashboard has the switch;
+  - videos play in YouTube's privacy-enhanced player, muted at first and looping; they don't repeat until
+    all have been seen, and a swipe on the video (a real scroller, since the player is YouTube's page) or
+    **Next** moves on; swiping down on the video after a card brings the card back;
+  - with no signal, no list or videos off, it's the pretend reels; a list over 30 days old is ignored.
+
+  It needs a free YouTube Data API key in the repository's `YOUTUBE_API_KEY` secret: see `docs/VIDEOS.md`. It
+  has been tried in Chromium with a stand-in for YouTube's player, not on a real iPhone.
+- **The main web page has a Content Security Policy now**, like the Feed: its two scripts by hash (worked out by
+  `tools/build-web-demo.py`), frames only from YouTube's privacy-enhanced domain, connections only to its own
+  site. The screenshot tools skip it, since they inject local fonts.
 - **The home-screen app (iPhone, iPad and Android) now behaves more like an installed app**:
   - it fills the whole screen, under the status bar and the home indicator: the feed sits between them on
     black, as TikTok's does, the welcome sea and the dashboard run under the clock, and the light setup screens

@@ -7,7 +7,10 @@ name: Web demo
 on:
   push:
     branches: [main, master]
-    paths: ["web-demo/**", "extension/**", "tools/build-web-demo.py", "PRIVACY.md", "tools/build-privacy-page.py", ".github/workflows/pages.yml"]
+    paths: ["web-demo/**", "extension/**", "tools/build-web-demo.py", "PRIVACY.md", "tools/build-privacy-page.py", "tools/fetch-videos.py", "tools/video-topics.txt", ".github/workflows/pages.yml"]
+  # every day: a fresh list of YouTube Shorts for the home-screen app's real videos (docs/VIDEOS.md)
+  schedule:
+    - cron: "41 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -40,12 +43,21 @@ jobs:
             echo "::notice::GitHub Pages is off. Turn it on in Settings → Pages → Source: GitHub Actions, then re-run this workflow."
           fi
 
+      # Needs the YOUTUBE_API_KEY secret (docs/VIDEOS.md). Without it, or if YouTube says no, the site is built
+      # without a video list and the home-screen app keeps its pretend reels.
+      - name: Today's YouTube Shorts for the home-screen app
+        if: steps.pages.outputs.on == 'true'
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python3 tools/fetch-videos.py web-demo/videos.json
+
       - name: Build the page
         if: steps.pages.outputs.on == 'true'
         run: |
           python3 tools/build-web-demo.py
           mkdir -p _site
           cp -r web-demo/index.html web-demo/feed.html web-demo/manifest.webmanifest web-demo/sw.js web-demo/icons _site/
+          if [ -f web-demo/videos.json ]; then cp web-demo/videos.json _site/; fi
           python3 tools/build-privacy-page.py _site/privacy.html
           mkdir -p _pack/Reelcards-extension && cp -r extension/. _pack/Reelcards-extension/
           (cd _pack && zip -qr ../_site/Reelcards-extension.zip Reelcards-extension)

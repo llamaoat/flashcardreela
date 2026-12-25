@@ -27,7 +27,7 @@ const now = () => Date.now();
 RCState.load().then(r => { E = r.E; meta = r.meta; });
 RCState.onChange(() => { if (!cur) RCState.load().then(r => { if (!cur) { E = r.E; meta = r.meta; } }); });
 /* every change goes through RCState.update: the newest save, changed, saved at once (no stale copies between tabs) */
-function change(fn){ return RCState.update(fn).then(r => { E = r.E; meta = r.meta; return r.out; }); }
+function change(fn, early){ return RCState.update(fn, (out, st) => { if (early) { E = st.E; meta = st.meta; early(out); } }).then(r => { E = r.E; meta = r.meta; return r.out; }); }
 
 /* Our layers go in the browser's top layer where there is one (a popover), above anything the site draws, its own
    pop-ups included. Older browsers get the highest z-index instead. */
@@ -66,7 +66,8 @@ function watch(){
   if (!E || !meta) return; // the saved state isn't loaded yet: don't note a video we couldn't act on
   if (!inFeed()) { if (trail.length) resetTrail(); dropChip(); return; }
   const v = mainVideo(); if (!v) return;
-  if (!meta.onboarded || !E.cards.length) offerSetup(); else if (chipHost) dropChip(); // set up elsewhere meanwhile (the popup)
+  if (RCSetup.isNew(E, meta)) autoSetup(); // a new install: nothing to tap
+  else if (!meta.onboarded || !E.cards.length) offerSetup(); else if (chipHost) dropChip(); // set up elsewhere meanwhile (the popup)
   const k = keyOf(v); if (!k || k === lastKey) return;
   const before = lastEl; lastKey = k; lastEl = v;
   let step = "new";
@@ -105,20 +106,42 @@ const wentUp = () => upAt > downAt && performance.now() - upAt < 2500;
 addEventListener("scroll", e => {
   const box = e.target === document ? document.scrollingElement : e.target, y = box && box.scrollTop;
   if (box && typeof y === "number") { const was = scrolled.get(box); scrolled.set(box, y); if (was != null && y !== was) { if (y < was) upAt = performance.now(); else downAt = performance.now(); } }
-  setTimeout(watch, 250);
+  look();
 }, {passive:true, capture:true});
+/* The next video is spotted as it lands, not a while after, so a card arrives like the next reel. Looking is cheap, but
+   not every frame: about 12 times a second while things move, and a few times just after a finger lifts (feeds that
+   slide their videos without scrolling). While a finger is down it waits: they may still change their mind. */
+let lookT = null, lastLook = 0, fingers = 0, wokeAt = 0;
+function look(){
+  if (lookT) return;
+  lookT = setTimeout(() => { lookT = null; lastLook = performance.now(); if (!fingers) watch(); }, Math.max(0, 80 - (performance.now() - lastLook)));
+}
+function lookAfter(){ fingers = 0; [0, 90, 180, 300, 450].forEach(ms => setTimeout(look, ms)); }
+addEventListener("touchstart", e => { fingers = e.touches.length; if (performance.now() - wokeAt > 15000 && inFeed()) { wokeAt = performance.now(); RCState.wake(); } }, {passive:true, capture:true});
+addEventListener("touchend", e => { if (!e.touches.length) lookAfter(); }, {passive:true, capture:true});
+addEventListener("touchcancel", lookAfter, {passive:true, capture:true});
 
 function nextVideo(){
   if (!E || !meta || !meta.onboarded || meta.off || !E.cards.length) return;
   // straight after Get started, the first video brings a card, so it's clear at once that it works
-  change((E2, m2) => { if (m2.firstCard) { m2.firstCard = false; return E2.forceShow(now(), SITE); } return E2.onReelSwipe(now(), SITE); })
-    .then(sh => { if (sh && !cur) show(sh, {slotAt:at}); });
+  change((E2, m2) => { if (m2.firstCard) { m2.firstCard = false; return E2.forceShow(now(), SITE); } return E2.onReelSwipe(now(), SITE); },
+    sh => { if (sh && !cur) show(sh, {slotAt:at}); });
+}
+
+/* ---------------- setting itself up ----------------
+   A new install has nothing to tap: the first time a feed is open it takes GCSE Biology and Chemistry, "Normal" and no
+   exam date (setup.js) and shows a card on that video, with a line saying what it picked and a button to change it.
+   The bar below is only for someone who has since removed all their cards. */
+let settingUp = false;
+function autoSetup(){
+  if (settingUp || cur || (meta.setupLater || 0) > now()) return; settingUp = true;
+  change((E2, m2) => { if (!RCSetup.autoStart(E2, m2)) return null; m2.firstCard = false; return E2.forceShow(now(), SITE); },
+    sh => { if (sh && !cur) show(sh, {slotAt:at, intro:true}); })
+    .catch(() => {}).then(() => { settingUp = false; });
 }
 
 /* ---------------- Get started, on the video page itself ----------------
-   Safari doesn't always open the welcome page (its install event can wait until the extension has been allowed on a
-   site), so the first time a feed is open with nothing set up, a bar at the top offers Get started right there: one tap
-   for GCSE Biology and Chemistry, "Normal" and no exam date (setup.js), and a card on this video at once. "Not now"
+   With no cards left, a bar at the top offers Get started right there: one tap for GCSE Biology and Chemistry, "Normal" and no exam date (setup.js), and a card on this video at once. "Not now"
    keeps it away for a day. */
 let chipHost = null, chipDone = false;
 function offerSetup(){
@@ -162,13 +185,19 @@ function mount(back){
   host = document.createElement("div"); host.id = "reelcards-overlay";
   host.style.cssText = "position:fixed;inset:0;width:auto;height:auto;touch-action:none;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent;" + BARE;
   root = host.attachShadow({mode:"open"});
-  root.innerHTML = '<style>' + CARD_CSS + OVERLAY_CSS + '</style><div class="dim"></div><div class="wrap"><div class="frame' + (back ? ' back' : '') + '"><div class="stage"></div><div class="note" hidden></div></div>' +
+  root.innerHTML = styles(root) + '<div class="dim"></div><div class="wrap"><div class="frame' + (back ? ' back' : '') + '"><div class="stage"></div><div class="note" hidden></div><div class="intro" hidden><span><b>Reelcards is on.</b> We picked GCSE Biology and Chemistry.</span><button data-x="decks">Change</button></div></div>' +
     '<div class="bar"><button data-x="next">Next ↓</button><span>Tap to see the answer · double-tap if you knew it · scroll on to skip</span><button data-x="pause">Pause 1 hour</button></div></div>';
   // what a full-screen picture lets through still stops here, before the site's own listeners
   ["touchstart","touchmove","touchend","touchcancel","pointerdown","pointermove","pointerup","pointercancel","click","dblclick","mousedown","mouseup"].forEach(t =>
     host.addEventListener(t, e => e.stopPropagation()));
   topLayer(host);
   scale(); addEventListener("resize", scale);
+}
+/* the card styles are read once and shared by every card, where the browser can (Safari 16.4 and later) */
+let sheet = null;
+function styles(r){
+  try { if (!sheet) { sheet = new CSSStyleSheet(); sheet.replaceSync(CARD_CSS + OVERLAY_CSS); } r.adoptedStyleSheets = [sheet]; if (r.adoptedStyleSheets.length) return ""; } catch (e) {}
+  return "<style>" + CARD_CSS + OVERLAY_CSS + "</style>";
 }
 function onWheel(e){
   if (!cur) return; e.preventDefault();
@@ -226,9 +255,11 @@ if (!window.__rcGuarded) { // guard.js didn't load: listen here instead (later t
 }
 
 /* ---------------- touch: drag the card, as the app's CardView does ----------------
-   Up to move on, and down too on a card they came back to. It follows the finger, goes past a fifth of the screen or
-   on a quick flick, and springs back otherwise. A mouse uses the wheel instead. */
+   Up to move on, and down too on a card they came back to. It stays under the finger, goes past a fifth of the screen
+   or on a light flick, and leaves at the speed the finger was going; otherwise it springs back. The wrong way it gives
+   a little, like the end of a list. A mouse uses the wheel instead. */
 let drag = null, noClickUntil = 0;
+const SLOP = 8, FLICK = 420; // px before a touch is a drag; px per second that counts as a flick
 const frameEl = () => root && root.querySelector(".frame");
 const inMore = el => !!(el && el.closest && el.closest(".moreopen .band"));
 function onDown(e){
@@ -238,27 +269,32 @@ function onDown(e){
 }
 function onMove(e){
   const d = drag; if (!d || e.pointerId !== d.id || !cur) return;
-  d.dy = e.clientY - d.y0; d.pts.push([e.timeStamp, e.clientY]); if (d.pts.length > 6) d.pts.shift();
-  if (!d.moving && (d.dy < -12 || (cur.revisit && d.dy > 12))) { d.moving = true; clearTimeout(tapTimer); }
-  if (d.moving) { const f = frameEl(); f.classList.add("drag"); f.style.transform = "translateY(" + (cur.revisit ? d.dy : Math.min(0, d.dy)) + "px)"; }
+  d.dy = e.clientY - d.y0; d.pts.push([e.timeStamp, e.clientY]); while (d.pts.length > 2 && e.timeStamp - d.pts[0][0] > 90) d.pts.shift();
+  if (!d.moving && Math.abs(d.dy) > SLOP) { d.moving = true; d.from = d.dy > 0 ? SLOP : -SLOP; clearTimeout(tapTimer); frameEl().classList.add("drag"); }
+  if (d.moving) { const y = d.dy - d.from; d.at = cur.revisit || y < 0 ? y : y * .22; frameEl().style.transform = "translate3d(0," + d.at + "px,0)"; }
 }
 function onUp(e){
   const d = drag; if (!d || e.pointerId !== d.id) return; drag = null;
   const f = frameEl(); if (!d.moving || !cur || !f) return;
   noClickUntil = performance.now() + 400; // the lift at the end of a drag isn't a tap
-  const p = d.pts[0], v = (e.clientY - p[1]) / Math.max(16, e.timeStamp - p[0]) * 1000; // px per second
+  // px per second over the last moments of the drag; a finger that stopped before lifting isn't flicking
+  const p = d.pts[0], l = d.pts[d.pts.length - 1], still = e.timeStamp - l[0] > 90, v = still ? 0 : (l[1] - p[1]) / Math.max(16, l[0] - p[0]) * 1000;
   f.classList.remove("drag");
-  if (d.dy < -innerHeight * .2 || v < -1400) leave(-1, e.pointerType === "touch");
-  else if (cur.revisit && (d.dy > innerHeight * .2 || v > 1400)) leave(1, e.pointerType === "touch");
+  const touch = e.pointerType === "touch", far = innerHeight * .2;
+  if ((d.at < -far && v < FLICK) || (d.at < -10 && v < -FLICK)) leave(-1, touch, d.at, v);
+  else if (cur.revisit && ((d.at > far && v > -FLICK) || (d.at > 10 && v > FLICK))) leave(1, touch, d.at, v);
   else f.style.transform = "";
 }
 function onCancel(e){ if (!drag || e.pointerId !== drag.id) return; drag = null; const f = frameEl(); if (f) { f.classList.remove("drag"); f.style.transform = ""; } }
 /* slides the card off the way the finger went, then moves on. A finger's swipe starts the video again from its touchend,
    which comes straight after (the moment a phone allows sound); a pen's, at once. */
-function leave(dir, touch){
-  const it = cur, f = frameEl(); it.leaving = true; f.classList.add("leaving"); f.style.transform = "translateY(" + (dir * 110) + "%)";
+function leave(dir, touch, y, v){
+  const it = cur, f = frameEl(), left = Math.max(0, f.offsetHeight - Math.abs(y || 0));
+  const ms = Math.round(Math.min(280, Math.max(120, 2.2 * left / Math.max(1, Math.abs(v || 0)) * 1000))); // the curve starts 2.2 times faster than its average
+  it.leaving = true; f.classList.add("leaving"); f.style.transitionDuration = ms + "ms"; f.style.transform = "translate3d(0," + (dir * 102) + "%,0)";
+  host.style.pointerEvents = "none"; // a quick second swipe goes to the video, not the card on its way out
   if (touch) wantResume = true; else resumeVideos();
-  setTimeout(() => { if (cur === it) done(); }, 190);
+  setTimeout(() => { if (cur === it) done(); }, ms);
 }
 
 function show(sh, opt){
@@ -273,6 +309,7 @@ function show(sh, opt){
   if (meta.coachLeft > 0 && !cur.revisit) cur.coach = true; // counted down when the card is finished
   if (opt.slotAt != null) { slots = slots.filter(sl => sl.at !== opt.slotAt); slotNow = {at:opt.slotAt, it:null, out:null, grade:null}; slots.push(slotNow); if (slots.length > SLOTS_MAX) slots.shift(); }
   else slotNow = null;
+  cur.intro = !!opt.intro;
   mount(!!opt.back); draw();
   if (cur.s.snd) play(cur.s.snd);
 }
@@ -285,6 +322,7 @@ function draw(){
   const h = new Date().getHours();
   root.querySelector(".stage").innerHTML = Render.card(cur, {night: h >= 22 || h < 6, tint:null, coach: cur.coach && !cur.revealed && !cur.liked && cur.pick < 0});
   fitCards(root.querySelector(".stage"));
+  root.querySelector(".intro").hidden = !cur.intro || cur.revealed;
   const note = root.querySelector(".note"), hint = root.querySelector(".bar span");
   if (cur.revisit) { note.textContent = cur.revisit.note; note.hidden = false; hint.textContent = cur.revisit.looking ? "Scroll either way or press an arrow key to carry on" : "Tap to see the answer · double-tap if you knew it · scroll either way to carry on"; }
   else { note.hidden = true; hint.textContent = "Tap to see the answer · double-tap if you knew it · scroll on to skip"; }
@@ -345,6 +383,7 @@ let tapTimer = null, lastTap = {t:0, x:0, y:0};
 function onClick(e){
   if (performance.now() < noClickUntil || (cur && cur.leaving)) return;
   const tg = T(e), x = tg.closest("[data-x]");
+  if (x && x.dataset.x === "decks") { try { chrome.runtime.sendMessage({type:"decks"}, () => { void chrome.runtime.lastError; }); } catch (err) {} return; }
   if (x) { if (x.dataset.x === "pause") change(E2 => { E2.settings.pausedUntil = now() + 60*60000; }); done(); return; }
   if (tg.classList.contains("dim")) { done(); return; }
   const b = tg.closest("[data-act]"), it = cur; if (!it) return;
@@ -384,8 +423,10 @@ function onKey(e){
   else return;
   e.preventDefault();
 }
-// while a card is up, the site doesn't get to start the next video
-setInterval(() => { if (cur && !cur.leaving) document.querySelectorAll("video").forEach(v => { if (!v.paused) { try { v.pause(); } catch (e) {} if (paused.indexOf(v) < 0) paused.push(v); } }); }, 400);
+// while a card is up, the site doesn't get to start the next video: stopped the moment it tries, so no sound leaks out
+function hush(v){ if (!cur || cur.leaving || !v || v.tagName !== "VIDEO" || v.paused) return; try { v.pause(); } catch (e) {} if (paused.indexOf(v) < 0) paused.push(v); }
+["play","playing"].forEach(t => document.addEventListener(t, e => hush(e.target), true));
+setInterval(() => { if (cur && !cur.leaving) document.querySelectorAll("video").forEach(hush); }, 400);
 
 /* fit pass: shrink text a step at a time if it would spill out of the safe zone (as in the web demo) */
 function fitCards(r){
@@ -406,6 +447,8 @@ st.textContent = [["TikTok Sans","TikTokSans-Regular.ttf",400],["TikTok Sans","T
   ["Inter","Inter-Regular.ttf",400],["Inter","Inter-Medium.ttf",500],["Inter","Inter-SemiBold.ttf",600]]
   .map(f => "@font-face{font-family:'" + f[0] + "';src:url('" + chrome.runtime.getURL("fonts/" + f[1]) + "');font-weight:" + f[2] + ";font-display:swap}").join("");
 (document.head || document.documentElement).appendChild(st);
+// fetched before the first card needs them, so its words don't change shape as it lands
+setTimeout(() => { try { ["400 16px 'TikTok Sans'","700 16px 'TikTok Sans'","900 16px 'TikTok Sans'","400 16px Anton","700 16px Caveat","700 16px Fraunces","500 16px Inter"].forEach(f => document.fonts.load(f).catch(() => {})); } catch (e) {} }, 800);
 
 /* the popup's "Show a test card on this tab" */
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -422,21 +465,30 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 const OVERLAY_CSS = `
 :host{all:initial}
 .dim{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(3px)}
+.dim:has(+ .wrap.phone){display:none}
 .wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none}
 .frame{--k:1;width:calc(360px * var(--k));height:calc(740px * var(--k));position:relative;pointer-events:auto;border-radius:calc(22px * var(--k));overflow:hidden;box-shadow:0 30px 80px -20px #000}
 .stage{position:absolute;left:0;top:0;width:360px;height:740px;transform:scale(var(--k));transform-origin:0 0}
-.frame{animation:rcin .26s cubic-bezier(.2,.8,.2,1);transition:transform .18s ease-out;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.frame.back{animation-name:rcback}
-.frame.drag{transition:none}.frame.leaving{transition:transform .19s ease-in,opacity .19s ease-in;opacity:.4}
+.frame{animation:rcin .26s cubic-bezier(.2,.8,.2,1);transition:transform .32s cubic-bezier(.2,.9,.25,1);will-change:transform;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.frame.back{animation-name:rcback}
+.frame.drag{transition:none;animation:none}.frame.leaving{transition:transform .22s cubic-bezier(.25,.55,.45,1)}
 /* a phone held upright: the card is the whole screen, like a reel; on its side, the screen's height. No bar either way:
    swipe up to move on, as in the app */
 .wrap.phone{gap:0}
+/* it slides in from below like the next reel, and the video shows clear behind it as it goes: no dimming, no blur to slow a phone */
+.wrap.phone .frame{animation:rcup .3s cubic-bezier(.22,.8,.25,1)}.wrap.phone .frame.back{animation-name:rcdown}
+.wrap.phone .frame.drag{animation:none}
+@keyframes rcup{from{transform:translate3d(0,100%,0)}to{transform:none}}
+@keyframes rcdown{from{transform:translate3d(0,-100%,0)}to{transform:none}}
+.intro{position:absolute;top:8px;left:3%;right:3%;z-index:6;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:5px 6px 5px 14px;border-radius:18px;color:#EEF2F8;background:rgba(11,33,64,.94);font:500 13px/1.35 'Inter',system-ui,-apple-system,sans-serif}
+.intro[hidden]{display:none}.intro span{flex:1}.intro b{color:#fff;font-weight:600}
+.intro button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#fff;color:#0B2140;font:600 13.5px 'Inter',system-ui,-apple-system,sans-serif;cursor:pointer}
 .wrap.phone .frame{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
 .wrap.phone .stage{width:100%;height:100%;transform:none}
 .wrap.phone .bar,.wrap.bare .bar{display:none}
 .card.moreopen .band{touch-action:pan-y}
 @keyframes rcin{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
 @keyframes rcback{from{transform:translateY(-28px);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.frame{animation:none}}
+@media (prefers-reduced-motion:reduce){.frame,.wrap.phone .frame{animation:none}}
 .note{position:absolute;top:calc(46px * var(--k));left:50%;transform:translateX(-50%);z-index:5;max-width:88%;text-align:center;font:600 calc(13px * var(--k))/1.3 system-ui,sans-serif;color:#111;background:rgba(255,255,255,.96);padding:calc(8px * var(--k)) calc(14px * var(--k));border-radius:calc(16px * var(--k));box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
 .note[hidden]{display:none}
 .bar{pointer-events:auto;display:flex;gap:10px;align-items:center;font:600 12px/1.3 system-ui,sans-serif;color:#ddd;max-width:92vw;flex-wrap:wrap;justify-content:center}

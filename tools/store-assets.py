@@ -62,7 +62,7 @@ async def main():
     OUT.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
-        ctx = await browser.new_context(viewport={"width": 1100, "height": 1000}, device_scale_factor=3)
+        ctx = await browser.new_context(viewport={"width": 1100, "height": 1000}, device_scale_factor=3, bypass_csp=True)  # local fonts: see lab-shots.py
 
         async def route(r):
             u = r.request.url

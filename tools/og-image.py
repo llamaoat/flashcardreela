@@ -28,7 +28,7 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     opts = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
     browser = p.chromium.launch(**opts)
-    page = browser.new_page(viewport={"width": 1200, "height": 630})
+    page = browser.new_page(viewport={"width": 1200, "height": 630}, bypass_csp=True)  # its fonts are injected; the page's policy would refuse them
     page.goto("http://127.0.0.1:%d/index.html" % server.server_address[1])
     page.add_style_tag(content=face(400, "Inter-Regular.ttf") + face(500, "Inter-Medium.ttf") + face(600, "Inter-SemiBold.ttf")
                        + ".sitenav,.landing .install,.trust,.ctas{display:none!important}.landing{min-height:630px!important;padding:0 56px!important}.landing h1{font-size:64px!important}.lead{font-size:20px!important}")

@@ -11,17 +11,26 @@ yet, it says so.
 
 - **UK GDPR and the Data Protection Act 2018** (and the EU GDPR for people there). Reelcards collects no
   personal data, so it holds nothing to protect, access, correct or delete on our side. YouTube and TikTok, on the
-  Feed page only, are separate controllers of whatever they collect.
+  Feed page, and YouTube, for the home-screen app's real videos, are separate controllers of whatever they collect.
 - **The ICO's Age Appropriate Design Code ("Children's Code")**, because students under 18 use it. It's used as
   a guide, not formally assessed: collect nothing, no profiling or tracking off the device, no location, high
-  privacy by default (the Feed's third-party loading is off until you agree), clear plain-language
+  privacy by default (the Feed loads nothing until you agree), clear plain-language
   explanations, and no tricks to get children to share more.
 - **PECR (the UK's cookie and similar-technologies rules).** The apps' own storage on your device is strictly
-  necessary to work. On the Feed page, third-party players may set cookies, which is why it asks first.
+  necessary to work. On the Feed page and with the home-screen app's real videos, third-party players may set
+  cookies. The Feed asks first; the home-screen app says so on its first screen.
 - **COPPA (United States).** Reelcards is not directed at children under 13 and collects no personal
   information.
 - **Google Play policies** on user data, the Accessibility API and target audience (the app's audience is 13 and
   over). See `docs/PLAY-STORE.md`.
+
+### Open question: YouTube videos on by default
+
+The home-screen app plays YouTube videos from the start, a choice made by the project's owner. It tells people
+first and can be turned off, but it doesn't ask. The Children's Code expects high privacy by default for under-18s,
+and PECR expects consent before cookies that aren't strictly necessary, which YouTube's player may set. **A notice
+may not be enough under either.** Get advice before promoting the app to schools, or go back to asking (the version
+in commit `e771b23` asks with one tap).
 
 ### Where data goes
 
@@ -32,13 +41,18 @@ yet, it says so.
   address). Your data stays in your browser's storage.
 - **Browser extension:** everything stays in the browser's extension storage. No server.
 - **Reelcards Feed:** as the web demo, plus the video players loaded from YouTube or TikTok as described above.
+- **Home-screen app's real videos:** as the web demo, plus, unless you turn them off, YouTube's player (privacy-enhanced
+  domain). The day's list of video ids comes from Reelcards' own site; GitHub's servers make it with the YouTube Data
+  API, using a key kept in the repository's secrets, never on anyone's phone.
 - **Nowhere else:** we run no servers, databases, accounts or analytics.
 
 ### Who else is involved
 
 - **GitHub:** hosts the source code, the downloadable apps and the web pages (GitHub Pages).
 - **Google Fonts:** supplies the fonts to the web pages.
-- **YouTube and TikTok:** the Feed page only, and only after you agree.
+- **YouTube and TikTok:** the Feed page, only after you agree; and YouTube for the home-screen app's real videos,
+  which are on from the start and can be turned off.
+  The daily list of videos is made with YouTube API Services.
 - **AnkiDroid:** only if you connect your Anki decks, on the same phone.
 - **Google Play:** if you install from there, under Google's own terms.
 - **A chatbot of your choice:** only if you paste Reelcards' prompt into one yourself.
@@ -68,7 +82,7 @@ yet, it says so.
 - **Use parameterized queries for database operations:** Not applicable: no SQL is ever built from text you type. Anki files are read with a small read-only reader written for this app, and AnkiDroid is asked through its official content provider.
 - **Validate file uploads:** Partly: nothing is uploaded. Anki files are opened read-only on the device, must be a real Anki deck (anything else is refused with a message), and their pictures and sounds are size-limited and kept in the app's private storage. They aren't scanned for malware.
 - **Implement proper error handling:** Done: errors show a short plain message (for example "Couldn't read that file"), never technical details. No error-reporting service is used, because that would mean sending data off the device.
-- **Validate and sanitize URL parameters:** Done: the only page parameters (`?app=1`, `?card=1`) are matched exactly and anything else is ignored. The Feed accepts links only to a short list of hosts, with a strict pattern for the video id, and uses nothing else from a link.
+- **Validate and sanitize URL parameters:** Done: the only page parameters (`?app=1`, `?card=1`) are matched exactly and anything else is ignored. The Feed accepts links only to a short list of hosts, with a strict pattern for the video id, and uses nothing else from a link. The home-screen app uses a video id from its daily list only if it matches the same strict pattern.
 - **Validate data types and formats:** Done: saved files are read defensively (a save that won't load is kept aside as `engine.json.damaged` and the backup is used), and numbers, dates and video ids are checked before use.
 
 ### Data Protection & Privacy
@@ -111,7 +125,7 @@ yet, it says so.
 
 *Secure the client-side of your application*
 
-- **Implement Content Security Policy (CSP):** Partly: the Feed page has a strict policy: its one script is allowed by hash, frames only from YouTube's privacy-enhanced domain and TikTok, and no other connections. The main web demo doesn't have one yet. The extension has the browser's default Manifest V3 policy, which blocks remote and inline scripts.
+- **Implement Content Security Policy (CSP):** Done for the web pages: the Feed page has a strict policy: its one script is allowed by hash, frames only from YouTube's privacy-enhanced domain and TikTok, and no other connections. The main web demo has one too, since its home-screen app can play YouTube videos: its two scripts by hash (worked out by `tools/build-web-demo.py`), frames only from YouTube's privacy-enhanced domain, connections only to its own site, fonts only from Google Fonts. The extension has the browser's default Manifest V3 policy, which blocks remote and inline scripts.
 - **Use subresource integrity for external scripts:** Not applicable: no page loads an external script. The one external resource is the Google Fonts stylesheet, which can't be pinned because Google changes it.
 - **Secure cookie usage:** Not applicable: Reelcards sets no cookies. (On the Feed page, YouTube or TikTok may set their own. See that section.)
 - **Implement proper CORS policies:** Not applicable: there are no endpoints to protect.
@@ -119,7 +133,7 @@ yet, it says so.
 - **Implement CSRF protection:** Not applicable: there are no state-changing endpoints or forms. The Feed's policy also forbids form submission.
 - **Minimize use of localStorage for sensitive data:** Done: browsers keep only study data and settings, nothing sensitive: no passwords, tokens or personal details.
 - **Validate all client-side redirects:** Done: the apps never redirect to an address supplied by a user. Open and share actions use fixed addresses.
-- **Use modern framework security features:** Not applicable: no UI framework is used. Pages are plain HTML with escaping and, on the Feed, a content security policy; the Android screens use the system's own views.
+- **Use modern framework security features:** Not applicable: no UI framework is used. Pages are plain HTML with escaping and a content security policy; the Android screens use the system's own views.
 
 ### Dependency & Supply Chain Security
 
@@ -149,7 +163,7 @@ yet, it says so.
 - **Identify applicable regulations:** Done: listed above.
 - **Maintain security documentation:** Done: this file, `docs/PLAY-STORE.md`, `docs/ENGINE.md` and `docs/DESIGN.md`, updated with any change that touches data.
 - **Create a data flow diagram:** Done: see *Where data goes* above, in words.
-- **Implement proper consent mechanisms:** Done: the accessibility permission has its own consent screen (Android's settings only open after *Agree*); the Feed page asks for consent, including a 13-or-over confirmation, before it loads anything; colour matching is off until you switch it on; and numbers are only shared when you tap *Share*.
+- **Implement proper consent mechanisms:** Done: the accessibility permission has its own consent screen (Android's settings only open after *Agree*); the Feed page asks for consent, including a 13-or-over confirmation, before it loads anything. The home-screen app's YouTube videos are the exception: they're on by default, with a notice on the first screen and an off switch, not a consent question (see *Open question* below); colour matching is off until you switch it on; and numbers are only shared when you tap *Share*.
 - **Document third-party service providers:** Done: listed above, under *Who else is involved*.
 
 ### Manage Your Secrets
